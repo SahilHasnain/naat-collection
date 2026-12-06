@@ -1,14 +1,14 @@
 import { GOOGLE_ICON } from "@/brands/assets";
 import Pressable from "@/components/ResponsivePressable";
 import { colors } from "@/constants/theme";
-import { BRAND_LINKS, APP_NAME } from "@/config/brand";
+import { BRAND_LINKS, APP_NAME, NATIVE_APP_URL } from "@/config/brand";
 import { features } from "@/config/features";
 import { useAuth } from "@/contexts/AuthContext";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { Redirect, useRouter } from "expo-router";
 import React from "react";
-import { ActivityIndicator, Linking, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Linking, ScrollView, Share, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ProfileScreen() {
@@ -19,6 +19,12 @@ export default function ProfileScreen() {
   const initial = displayName.charAt(0).toUpperCase();
   const youtubeUrl = BRAND_LINKS?.youtube;
   const websiteUrl = BRAND_LINKS?.website;
+
+  const shareApp = () =>
+    void Share.share({
+      message: `Check out ${APP_NAME}: ${NATIVE_APP_URL}`,
+      title: APP_NAME,
+    }).catch(() => {});
 
   // Brands that hide the profile entry point shouldn't expose the screen either
   // (e.g. direct URL access on web).
@@ -239,6 +245,49 @@ export default function ProfileScreen() {
               )}
             </View>
           )}
+
+        {/* App actions */}
+        <View style={{ gap: 10 }}>
+          <Pressable
+            onPress={shareApp}
+            className="flex-row items-center rounded-full px-4 py-3"
+            accessibilityRole="button"
+            accessibilityLabel={`Share ${APP_NAME}`}
+            style={{
+              borderWidth: 1,
+              borderColor: colors.border.secondary,
+              backgroundColor: colors.background.secondary,
+            }}
+          >
+            <Ionicons name="share-social-outline" size={20} color={colors.accent.secondary} />
+            <Text
+              className="ml-3 flex-1"
+              style={{ color: colors.text.primary, fontSize: 15, fontWeight: "600" }}
+            >
+              Share app
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => void Linking.openURL(NATIVE_APP_URL).catch(() => {})}
+            className="flex-row items-center rounded-full px-4 py-3"
+            accessibilityRole="link"
+            accessibilityLabel={`Rate ${APP_NAME}`}
+            style={{
+              borderWidth: 1,
+              borderColor: colors.border.secondary,
+              backgroundColor: colors.background.secondary,
+            }}
+          >
+            <Ionicons name="star-outline" size={20} color={colors.accent.secondary} />
+            <Text
+              className="ml-3 flex-1"
+              style={{ color: colors.text.primary, fontSize: 15, fontWeight: "600" }}
+            >
+              Rate us
+            </Text>
+            <Ionicons name="open-outline" size={16} color={colors.text.tertiary} />
+          </Pressable>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
