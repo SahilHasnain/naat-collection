@@ -363,16 +363,16 @@
       "progressKey": "Q4Rt53oYpYo:end",
       "position": "end",
       "error": "fetch failed",
-      "time": "2026-11-13T06:34:59.103Z"
+      "time": "2026-12-11T06:30:56.506Z"
     },
     {
       "youtubeId": "75vDNc80uCU",
       "progressKey": "75vDNc80uCU:end",
       "position": "end",
       "error": "fetch failed",
-      "time": "2026-11-13T06:35:19.174Z"
+      "time": "2026-12-11T06:31:16.566Z"
     }
   ],
   "today": 0,
-  "lastDate": "2026-11-13"
+  "lastDate": "2026-12-11"
 }
