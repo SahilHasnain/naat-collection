@@ -154,7 +154,7 @@ const NaatCardMenu: React.FC<NaatCardMenuProps> = ({
       onPress: onToggleFavorite,
     });
   }
-  if (!compact) {
+  if (!compact || onPlayNext) {
     items.push({
       key: "play-next",
       label: "Play next",
@@ -165,6 +165,8 @@ const NaatCardMenu: React.FC<NaatCardMenuProps> = ({
         if (selectedNaat) onPlayNext?.(selectedNaat);
       },
     });
+  }
+  if (!compact || onAddToQueue) {
     items.push({
       key: "add-to-queue",
       label: "Add to queue",

@@ -18,8 +18,10 @@ import type { MenuAnchor, Naat } from "@/types";
 import {
   dedupeRelatedNaats,
   rankRelatedNaats,
+  rankSameNaats,
   tokenizeTitle,
 } from "@/utils/relatedScoring";
+import { showSuccessToast } from "@/utils/toast";
 import { Ionicons } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
 import { useFocusEffect } from "@react-navigation/native";
@@ -63,6 +65,7 @@ export default function VideoScreen() {
     null,
   );
   const hasStartedPlaybackRef = React.useRef(false);
+  const autoplayTriggeredRef = React.useRef(false);
   const playerStateRef = React.useRef("unstarted");
 
   // Get contexts
@@ -101,6 +104,10 @@ export default function VideoScreen() {
     naat: Naat;
     anchor: MenuAnchor;
   } | null>(null);
+  const queuedNextVideoRef = React.useRef<Naat | null>(null);
+  const [queuedNextVideoId, setQueuedNextVideoId] = React.useState<string | null>(
+    null,
+  );
   const [videoDuration, setVideoDuration] = React.useState(0);
   const [videoPosition, setVideoPosition] = React.useState(0);
   const playerRef = React.useRef<any>(null);
@@ -149,6 +156,7 @@ export default function VideoScreen() {
   // Load video on mount, save video preference, and autoplay
   React.useEffect(() => {
     hasStartedPlaybackRef.current = false;
+    autoplayTriggeredRef.current = false;
     playerStateRef.current = "unstarted";
     setIsLoading(true);
     setVideoPosition(0);
@@ -347,41 +355,30 @@ export default function VideoScreen() {
     }
   }, [isFullscreen]);
 
-  // Update video position periodically and check duration
-  React.useEffect(() => {
-    const interval = setInterval(async () => {
-      const activePlayerRef = playerRef.current;
-      if (activePlayerRef) {
-        try {
-          const currentTime = await activePlayerRef.getCurrentTime();
-          setVideoPosition(currentTime);
-          // Update context position
-          setContextPosition(currentTime);
+  const openRelated = React.useCallback(
+    (naat: Naat) => {
+      void appwriteService.incrementAppView(naat.$id).catch(() => {});
+      void storageService.addToWatchHistory(naat.$id).catch(() => {});
+      void userProfileService.recordPlay(naat).catch(() => {});
 
-          // If duration is still 0, try to get it
-          if (dbDuration === 0 && videoDuration === 0) {
-            try {
-              const duration = await playerRef.current.getDuration();
-              if (duration > 0) {
-                console.log(
-                  "[VideoScreen] Video duration from interval:",
-                  duration,
-                );
-                setVideoDuration(duration);
-                setContextDuration(duration);
-              }
-            } catch (durationError) {
-              // Ignore duration errors in interval
-            }
-          }
-        } catch {
-          // Ignore errors
-        }
-      }
-    }, 500);
-
-    return () => clearInterval(interval);
-  }, [dbDuration, setContextPosition, videoDuration, setContextDuration]);
+      router.setParams({
+        naatId: naat.$id,
+        videoUrl:
+          naat.videoUrl ||
+          (naat.youtubeId
+            ? `https://www.youtube.com/watch?v=${naat.youtubeId}`
+            : ""),
+        title: naat.title,
+        channelName: naat.channelName,
+        thumbnailUrl: naat.thumbnailUrl,
+        duration: String(naat.duration),
+        youtubeId: naat.youtubeId,
+        audioId: naat.cutAudio || naat.audioId,
+        isFallback: "false",
+      });
+    },
+    [router],
+  );
 
   // Handle video state changes
   const onStateChange = React.useCallback(
@@ -420,11 +417,21 @@ export default function VideoScreen() {
         setVideoPlaying(false);
         setPlaying(false);
       } else if (state === "ended") {
+        if (!hasStartedPlaybackRef.current) {
+          return;
+        }
+
         setVideoPlaying(false);
         setPlaying(false);
 
-        // Handle repeat manually
-        if (isRepeatEnabled && playerRef.current) {
+        const queuedNextVideo = queuedNextVideoRef.current;
+        if (queuedNextVideo) {
+          queuedNextVideoRef.current = null;
+          setQueuedNextVideoId(null);
+          autoplayTriggeredRef.current = true;
+          openRelated(queuedNextVideo);
+        } else if (isRepeatEnabled && playerRef.current) {
+          // Handle repeat manually
           console.log("[VideoScreen] Repeating video");
           // Seek to start and play again
           setTimeout(async () => {
@@ -438,7 +445,10 @@ export default function VideoScreen() {
           }, 100); // Small delay to ensure video is ready
         } else {
           // Notify context that video ended (for autoplay)
-          handleVideoEnd();
+          if (!autoplayTriggeredRef.current) {
+            autoplayTriggeredRef.current = true;
+            handleVideoEnd();
+          }
         }
       }
     },
@@ -447,6 +457,7 @@ export default function VideoScreen() {
       setPlaying,
       handleVideoEnd,
       isRepeatEnabled,
+      openRelated,
       videoDuration,
       setContextDuration,
     ],
@@ -466,6 +477,10 @@ export default function VideoScreen() {
 
   // ── Related content ──────────────────────────────────────────────────────
   const [related, setRelated] = React.useState<Naat[]>([]);
+  const [sameNaats, setSameNaats] = React.useState<Naat[]>([]);
+  const [relatedTab, setRelatedTab] = React.useState<"related" | "same-naat">(
+    "related",
+  );
   const [relatedLoading, setRelatedLoading] = React.useState(
     features.showRelatedVideos,
   );
@@ -476,8 +491,78 @@ export default function VideoScreen() {
   const relatedScrollRef = React.useRef<FlatList<Naat>>(null);
   const relatedOffsets = React.useRef({ popular: 0, latest: 0 });
   const relatedLoadingRef = React.useRef(false);
+  const visibleRelated =
+    relatedTab === "same-naat"
+      ? sameNaats
+      : [...sameNaats.slice(0, 2), ...related];
 
-  // Tapping a related video replaces the route params; reset scroll so the
+  // Update video position and advance autoplay shortly before the video ends.
+  React.useEffect(() => {
+    const interval = setInterval(async () => {
+      const activePlayerRef = playerRef.current;
+      if (activePlayerRef) {
+        try {
+          const currentTime = await activePlayerRef.getCurrentTime();
+          setVideoPosition(currentTime);
+          setContextPosition(currentTime);
+
+          const queuedNextVideo = queuedNextVideoRef.current;
+          if (
+            (queuedNextVideo !== null ||
+              (isAutoplayEnabled &&
+                !isRepeatEnabled &&
+                (sameNaats.length > 0 || related.length > 0))) &&
+            playerStateRef.current === "playing" &&
+            !autoplayTriggeredRef.current &&
+            videoDuration > 2 &&
+            currentTime >= videoDuration - 2
+          ) {
+            autoplayTriggeredRef.current = true;
+            if (queuedNextVideo) {
+              queuedNextVideoRef.current = null;
+              setQueuedNextVideoId(null);
+              openRelated(queuedNextVideo);
+            } else {
+              handleVideoEnd();
+            }
+          }
+
+          if (dbDuration === 0 && videoDuration === 0) {
+            try {
+              const duration = await activePlayerRef.getDuration();
+              if (duration > 0) {
+                console.log(
+                  "[VideoScreen] Video duration from interval:",
+                  duration,
+                );
+                setVideoDuration(duration);
+                setContextDuration(duration);
+              }
+            } catch (durationError) {
+              // Ignore duration errors in interval
+            }
+          }
+        } catch {
+          // Ignore errors
+        }
+      }
+    }, 500);
+
+    return () => clearInterval(interval);
+  }, [
+    dbDuration,
+    handleVideoEnd,
+    isAutoplayEnabled,
+    isRepeatEnabled,
+    openRelated,
+    related.length,
+    sameNaats.length,
+    setContextPosition,
+    setContextDuration,
+    videoDuration,
+  ]);
+
+  // Tapping a related video updates the route params; reset scroll so the
   // new video starts from the top.
   React.useEffect(() => {
     relatedScrollRef.current?.scrollToOffset({ offset: 0, animated: false });
@@ -490,6 +575,8 @@ export default function VideoScreen() {
     relatedOffsets.current = { popular: 0, latest: 0 };
     relatedLoadingRef.current = false;
     setRelated([]);
+    setSameNaats([]);
+    setRelatedTab("related");
     setRelatedLoading(true);
     setRelatedLoadingMore(false);
     setRelatedError(null);
@@ -501,7 +588,7 @@ export default function VideoScreen() {
         // pages deliberately broaden into popular/latest long-tail content.
         const searchTokens = tokenizeTitle(title ?? "")
           .sort((a, b) => b.length - a.length)
-          .slice(0, 2);
+          .slice(0, 4);
         const [popular, ...searchResults] = await Promise.all([
           appwriteService.getNaats(12, 0, "popular"),
           ...searchTokens.map((token) => appwriteService.searchNaats(token)),
@@ -515,20 +602,30 @@ export default function VideoScreen() {
 
         if (cancelled) return;
 
+        const candidates = [...searchResults.flat(), ...popular];
+        const sameNaatMatches = rankSameNaats({
+          currentId: propNaatId,
+          currentTitle: title ?? "",
+          candidates,
+          profile,
+        });
         const ranked = rankRelatedNaats({
           currentId: propNaatId,
           currentTitle: title ?? "",
-          candidates: [...searchResults.flat(), ...popular],
+          candidates,
           profile,
           watchTimestamps,
           limit: 12,
+          excludeSameNaat: true,
         });
         setRelated(ranked);
+        setSameNaats(sameNaatMatches);
         setRelatedHasMore(popular.length > 0);
       } catch (error) {
         console.warn("[VideoScreen] Failed to load related naats:", error);
         if (!cancelled) {
           setRelated([]);
+          setSameNaats([]);
           setRelatedError("Unable to load related naats.");
           setRelatedHasMore(false);
         }
@@ -572,13 +669,23 @@ export default function VideoScreen() {
         userProfileService.getProfile(),
         storageService.getWatchHistoryTimestamps(),
       ]);
+      const candidates = [...popular, ...latest];
+      setSameNaats((current) =>
+        rankSameNaats({
+          currentId: propNaatId,
+          currentTitle: title ?? "",
+          candidates: [...current, ...candidates],
+          profile,
+        }),
+      );
       const next = rankRelatedNaats({
         currentId: propNaatId,
         currentTitle: title ?? "",
-        candidates: [...popular, ...latest],
+        candidates,
         profile,
         watchTimestamps,
         limit: 12,
+        excludeSameNaat: true,
       });
       setRelated((current) => dedupeRelatedNaats([...current, ...next]));
       setRelatedHasMore(popular.length > 0 || latest.length > 0);
@@ -591,37 +698,23 @@ export default function VideoScreen() {
     }
   }, [propNaatId, relatedHasMore, relatedLoading, relatedLoadingMore, title]);
 
-  const openRelated = React.useCallback(
-    (naat: Naat) => {
-      void appwriteService.incrementAppView(naat.$id).catch(() => {});
-      void storageService.addToWatchHistory(naat.$id).catch(() => {});
-      void userProfileService.recordPlay(naat).catch(() => {});
-
-      router.replace({
-        pathname: "/video",
-        params: {
-          naatId: naat.$id,
-          videoUrl:
-            naat.videoUrl ||
-            (naat.youtubeId
-              ? `https://www.youtube.com/watch?v=${naat.youtubeId}`
-              : ""),
-          title: naat.title,
-          channelName: naat.channelName,
-          thumbnailUrl: naat.thumbnailUrl,
-          duration: String(naat.duration),
-          youtubeId: naat.youtubeId,
-          audioId: naat.cutAudio || naat.audioId,
-          isFallback: "false",
-        },
-      });
-    },
-    [router],
-  );
-
   const closeRelatedMenu = React.useCallback(() => {
     setRelatedMenu(null);
   }, []);
+
+  const queueRelatedVideoNext = React.useCallback((naat: Naat) => {
+    if (playerStateRef.current === "ended") {
+      queuedNextVideoRef.current = null;
+      setQueuedNextVideoId(null);
+      openRelated(naat);
+      showSuccessToast("Playing now");
+      return;
+    }
+
+    queuedNextVideoRef.current = naat;
+    setQueuedNextVideoId(naat.$id);
+    showSuccessToast("Will play next");
+  }, [openRelated]);
 
   const playRelatedAsAudio = React.useCallback(
     async (naat: Naat) => {
@@ -662,17 +755,22 @@ export default function VideoScreen() {
     [closeRelatedMenu, loadAndPlay, router],
   );
 
-  // Autoplay continues with the top related naat when the video ends.
+  // A queued video takes priority; otherwise autoplay uses the top related naat.
   React.useEffect(() => {
     const handleAutoplay = async () => {
-      const next = related[0];
+      const queuedNextVideo = queuedNextVideoRef.current;
+      const next = queuedNextVideo ?? sameNaats[0] ?? related[0];
       if (!next) return;
+      if (queuedNextVideo) {
+        queuedNextVideoRef.current = null;
+        setQueuedNextVideoId(null);
+      }
       openRelated(next);
     };
 
     setAutoplayCallback(handleAutoplay);
     return () => setAutoplayCallback(null);
-  }, [openRelated, related, setAutoplayCallback]);
+  }, [openRelated, related, sameNaats, setAutoplayCallback]);
 
   // Player chrome (seek slider + audio switch). Pinned under the iframe on
   // desktop; on mobile it lives inside the scroll area so only the video stays.
@@ -880,11 +978,12 @@ export default function VideoScreen() {
           {/* Related content scrolls independently of the player. */}
           <FlatList
             ref={relatedScrollRef}
-            data={features.showRelatedVideos ? related : []}
+            data={features.showRelatedVideos ? visibleRelated : []}
             keyExtractor={(naat) => naat.$id}
             renderItem={({ item }) => (
               <RelatedVideoRow
                 naat={item}
+                isQueuedNext={queuedNextVideoId === item.$id}
                 onPress={() => openRelated(item)}
                 onMenuPress={(anchor) => setRelatedMenu({ naat: item, anchor })}
               />
@@ -912,7 +1011,7 @@ export default function VideoScreen() {
                         { color: colors.text.primary },
                       ]}
                     >
-                      Related
+                      Videos
                     </Text>
                     <Pressable
                       onPress={() => void toggleAutoplay()}
@@ -960,13 +1059,66 @@ export default function VideoScreen() {
                     </Pressable>
                   </View>
                 )}
+                {features.showRelatedVideos && (
+                  <View style={styles.relatedTabs}>
+                    {(
+                      [
+                        { key: "related", label: "Related" },
+                        {
+                          key: "same-naat",
+                          label: `Same naat${sameNaats.length ? ` (${sameNaats.length})` : ""}`,
+                        },
+                      ] as const
+                    ).map((tab) => {
+                      const isSelected = relatedTab === tab.key;
+                      return (
+                        <Pressable
+                          key={tab.key}
+                          onPress={() => {
+                            setRelatedTab(tab.key);
+                            relatedScrollRef.current?.scrollToOffset({
+                              offset: 0,
+                              animated: false,
+                            });
+                          }}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: isSelected }}
+                          style={[
+                            styles.relatedTab,
+                            {
+                              backgroundColor: isSelected
+                                ? colors.accent.primary + "22"
+                                : colors.background.tertiary,
+                              borderColor: isSelected
+                                ? colors.accent.primary
+                                : colors.border.primary,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.relatedTabText,
+                              {
+                                color: isSelected
+                                  ? colors.accent.primary
+                                  : colors.text.secondary,
+                              },
+                            ]}
+                          >
+                            {tab.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                )}
                 {relatedLoading && (
                   <ActivityIndicator
                     style={{ marginTop: 16 }}
                     color={colors.accent.primary}
                   />
                 )}
-                {!relatedLoading && related.length === 0 && (
+                {!relatedLoading && visibleRelated.length === 0 && (
                   <>
                     <Text
                       style={[
@@ -974,7 +1126,10 @@ export default function VideoScreen() {
                         { color: colors.text.tertiary },
                       ]}
                     >
-                      {relatedError || "No related naats found."}
+                      {relatedError ||
+                        (relatedTab === "same-naat"
+                          ? "No same-naat matches found."
+                          : "No related naats found.")}
                     </Text>
                     {relatedError && (
                       <Pressable
@@ -996,7 +1151,7 @@ export default function VideoScreen() {
                   style={{ marginVertical: 16 }}
                   color={colors.accent.primary}
                 />
-              ) : relatedError && related.length > 0 ? (
+              ) : relatedError && visibleRelated.length > 0 ? (
                 <Pressable
                   onPress={loadMoreRelated}
                   style={styles.relatedRetry}
@@ -1005,11 +1160,27 @@ export default function VideoScreen() {
                     Retry loading
                   </Text>
                 </Pressable>
-              ) : !relatedLoading && !relatedHasMore && related.length > 0 ? (
+              ) : !relatedLoading &&
+                relatedTab === "same-naat" &&
+                relatedHasMore &&
+                sameNaats.length === 0 ? (
+                <Pressable
+                  onPress={loadMoreRelated}
+                  style={styles.relatedRetry}
+                >
+                  <Text style={{ color: colors.accent.primary }}>
+                    Search more videos
+                  </Text>
+                </Pressable>
+              ) : !relatedLoading &&
+                !relatedHasMore &&
+                visibleRelated.length > 0 ? (
                 <Text
                   style={[styles.relatedEnd, { color: colors.text.tertiary }]}
                 >
-                  You&apos;ve reached the end of related naats.
+                  {relatedTab === "same-naat"
+                    ? "You've reached the end of same-naat matches."
+                    : "You've reached the end of related naats."}
                 </Text>
               ) : null
             }
@@ -1035,6 +1206,7 @@ export default function VideoScreen() {
         onAlternatePlay={() => {
           if (relatedMenu) void playRelatedAsAudio(relatedMenu.naat);
         }}
+        onPlayNext={(naat) => queueRelatedVideoNext(naat)}
       />
     </>
   );
@@ -1092,6 +1264,24 @@ const styles = StyleSheet.create({
   relatedTitle: {
     fontSize: 16,
     fontWeight: "700",
+  },
+  relatedTabs: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 14,
+  },
+  relatedTab: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+  },
+  relatedTabText: {
+    fontSize: 12,
+    fontWeight: "600",
   },
   autoplayToggle: {
     flexDirection: "row",

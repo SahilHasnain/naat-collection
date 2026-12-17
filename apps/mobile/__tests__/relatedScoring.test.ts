@@ -9,6 +9,7 @@ import type { Naat } from "@naat-collection/shared";
 import type { UserProfile } from "../services/userProfile";
 import {
   dedupeRelatedNaats,
+  rankSameNaats,
   rankRelatedNaats,
   titleSimilarity,
   tokenizeTitle,
@@ -77,6 +78,15 @@ describe("titleSimilarity", () => {
   it("returns 0 when either title has no meaningful tokens", () => {
     expect(titleSimilarity("Official Video", "Mera Dil Bole Pakistan")).toBe(0);
   });
+
+  it("matches reordered artist/title text and minor spelling variations", () => {
+    const similarity = titleSimilarity(
+      "Jo Ishq-e-Nabi Ke Jalwon Ko Seene Me Basaya Karte Hain - Owais Raza Qadri",
+      "Owais Raza Qadri - Jo Ishq e Nabi Ke Jalwan Ko Seene Me Basaya Karte Hain",
+    );
+
+    expect(similarity).toBeGreaterThan(0.9);
+  });
 });
 
 describe("rankRelatedNaats", () => {
@@ -137,6 +147,22 @@ describe("rankRelatedNaats", () => {
       candidates,
       profile: PROFILE,
       watchTimestamps: {},
+    });
+
+    expect(result.map((naat) => naat.$id)).toEqual(["other"]);
+  });
+
+  it("can exclude fuzzy same-naat matches from broader recommendations", () => {
+    const result = rankRelatedNaats({
+      currentId: current.$id,
+      currentTitle: "Ya Nabi Salam Alaika",
+      candidates: [
+        makeNaat({ $id: "same", title: "Ya Nabi Salm Alaika" }),
+        makeNaat({ $id: "other", title: "Mera Dil Bole Pakistan" }),
+      ],
+      profile: PROFILE,
+      watchTimestamps: {},
+      excludeSameNaat: true,
     });
 
     expect(result.map((naat) => naat.$id)).toEqual(["other"]);
@@ -228,6 +254,31 @@ describe("rankRelatedNaats", () => {
     // Generic titles all tokenize away; popularity still separates them and
     // nothing is dropped.
     expect(result.map((naat) => naat.$id)).toEqual(["popular", "rare"]);
+  });
+});
+
+describe("rankSameNaats", () => {
+  it("returns title variants, including reordered artist names and misspellings", () => {
+    const result = rankSameNaats({
+      currentId: "current",
+      currentTitle:
+        "Jo Ishq-e-Nabi Ke Jalwon Ko Seene Me Basaya Karte Hain - Owais Raza Qadri",
+      candidates: [
+        makeNaat({
+          $id: "reordered",
+          title:
+            "Owais Raza Qadri - Jo Ishq e Nabi Ke Jalwan Ko Seene Me Basaya Karte Hain",
+        }),
+        makeNaat({
+          $id: "unrelated",
+          title: "Mera Dil Bole Pakistan",
+          views: 100000,
+        }),
+      ],
+      profile: PROFILE,
+    });
+
+    expect(result.map((naat) => naat.$id)).toEqual(["reordered"]);
   });
 });
 

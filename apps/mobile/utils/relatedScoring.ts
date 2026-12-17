@@ -110,6 +110,8 @@ export const RELATED_WEIGHTS = {
   JITTER: 0.04, // Stable per-item jitter to break ties
 } as const;
 
+export const SAME_NAAT_SIMILARITY_THRESHOLD = 0.72;
+
 const SEEN_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
 
 function clamp(value: number, min: number, max: number): number {
@@ -131,15 +133,67 @@ export function tokenizeTitle(title: string): string[] {
  * Cosine similarity between the token sets of two titles (0-1).
  */
 export function titleSimilarity(a: string, b: string): number {
-  const tokensA = new Set(tokenizeTitle(a));
-  const tokensB = new Set(tokenizeTitle(b));
-  if (tokensA.size === 0 || tokensB.size === 0) return 0;
+  const tokensA = [...new Set(tokenizeTitle(a))];
+  const tokensB = [...new Set(tokenizeTitle(b))];
+  if (tokensA.length === 0 || tokensB.length === 0) return 0;
 
-  let intersection = 0;
+  const unmatchedB = new Set(tokensB);
+  const unmatchedA: string[] = [];
+  let matchScore = 0;
+
   for (const token of tokensA) {
-    if (tokensB.has(token)) intersection += 1;
+    if (unmatchedB.delete(token)) {
+      matchScore += 1;
+    } else {
+      unmatchedA.push(token);
+    }
   }
-  return intersection / Math.sqrt(tokensA.size * tokensB.size);
+
+  for (const token of unmatchedA) {
+    let bestMatch: string | null = null;
+    let bestScore = 0;
+    for (const candidate of unmatchedB) {
+      const score = tokenSimilarity(token, candidate);
+      if (score > bestScore) {
+        bestScore = score;
+        bestMatch = candidate;
+      }
+    }
+    if (bestMatch) {
+      matchScore += bestScore;
+      unmatchedB.delete(bestMatch);
+    }
+  }
+
+  return (2 * matchScore) / (tokensA.length + tokensB.length);
+}
+
+function tokenSimilarity(a: string, b: string): number {
+  const maxLength = Math.max(a.length, b.length);
+  const maxDistance = maxLength >= 8 ? 2 : 1;
+  if (
+    Math.min(a.length, b.length) < 4 ||
+    Math.abs(a.length - b.length) > maxDistance
+  ) {
+    return 0;
+  }
+
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let row = 1; row <= a.length; row += 1) {
+    const current = [row];
+    for (let column = 1; column <= b.length; column += 1) {
+      current[column] = Math.min(
+        current[column - 1] + 1,
+        previous[column] + 1,
+        previous[column - 1] + (a[row - 1] === b[column - 1] ? 0 : 1),
+      );
+    }
+    previous = current;
+  }
+
+  const distance = previous[b.length];
+  if (distance > maxDistance || distance / maxLength > 0.25) return 0;
+  return 1 - distance / maxLength;
 }
 
 function topicAffinity(
@@ -212,6 +266,45 @@ export interface RelatedRankingOptions {
   profile: UserProfile;
   watchTimestamps: Record<string, number>;
   limit?: number;
+  excludeSameNaat?: boolean;
+}
+
+export interface SameNaatRankingOptions {
+  currentId?: string;
+  currentTitle: string;
+  candidates: Naat[];
+  profile: UserProfile;
+  limit?: number;
+}
+
+/** Return alternate uploads whose titles strongly match the current naat. */
+export function rankSameNaats({
+  currentId,
+  currentTitle,
+  candidates,
+  profile,
+  limit = 50,
+}: SameNaatRankingOptions): Naat[] {
+  const seenIds = new Set<string>();
+  const matches: Array<{ naat: Naat; similarity: number }> = [];
+
+  for (const naat of candidates) {
+    if (naat.$id === currentId || seenIds.has(naat.$id) || naat.exclude) {
+      continue;
+    }
+    if ((profile.dislikedNaats[naat.$id] || 0) > 0) continue;
+
+    seenIds.add(naat.$id);
+    const similarity = titleSimilarity(currentTitle, naat.title);
+    if (similarity >= SAME_NAAT_SIMILARITY_THRESHOLD) {
+      matches.push({ naat, similarity });
+    }
+  }
+
+  matches.sort(
+    (a, b) => b.similarity - a.similarity || b.naat.views - a.naat.views,
+  );
+  return matches.slice(0, limit).map(({ naat }) => naat);
 }
 
 /**
@@ -229,6 +322,7 @@ export function rankRelatedNaats({
   profile,
   watchTimestamps,
   limit = 10,
+  excludeSameNaat = false,
 }: RelatedRankingOptions): Naat[] {
   if (candidates.length === 0) return [];
 
@@ -245,6 +339,10 @@ export function rankRelatedNaats({
     const key = titleKey(naat.title) || naat.title.trim().toLowerCase();
     if (!key) continue;
     if (currentKey && key === currentKey) continue; // same content, different upload
+    const similarity = titleSimilarity(currentTitle, naat.title);
+    if (excludeSameNaat && similarity >= SAME_NAAT_SIMILARITY_THRESHOLD) {
+      continue;
+    }
     if (!byTitle.has(key)) byTitle.set(key, naat);
   }
 

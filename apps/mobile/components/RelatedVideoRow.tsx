@@ -26,6 +26,7 @@ interface RelatedVideoRowProps {
   naat: Naat;
   onPress: () => void;
   onMenuPress?: (anchor: MenuAnchor) => void;
+  isQueuedNext?: boolean;
 }
 
 /**
@@ -35,6 +36,7 @@ export function RelatedVideoRow({
   naat,
   onPress,
   onMenuPress,
+  isQueuedNext = false,
 }: RelatedVideoRowProps) {
   const [imageError, setImageError] = React.useState(false);
   const [imageLoading, setImageLoading] = React.useState(true);
@@ -45,7 +47,11 @@ export function RelatedVideoRow({
       onPress={onPress}
       className="mb-3 flex-row"
       accessibilityRole="button"
-      accessibilityLabel={`Play ${naat.title}`}
+      accessibilityLabel={
+        isQueuedNext
+          ? `${naat.title}, queued to play next`
+          : `Play ${naat.title}`
+      }
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
       <View
@@ -115,12 +121,33 @@ export function RelatedVideoRow({
         >
           {naat.title}
         </Text>
-        <Text
-          numberOfLines={1}
-          style={{ marginTop: 4, color: colors.text.tertiary, fontSize: 11 }}
-        >
-          {formatViews(naat.views)} views
-        </Text>
+        <View className="mt-1 flex-row items-center">
+          <Text style={{ color: colors.text.tertiary, fontSize: 11 }}>
+            {formatViews(naat.views)} views
+          </Text>
+          {isQueuedNext && (
+            <View
+              className="ml-2 flex-row items-center rounded-full px-2 py-0.5"
+              style={{ backgroundColor: colors.accent.primary + "22" }}
+            >
+              <Ionicons
+                name="play-skip-forward"
+                size={11}
+                color={colors.accent.primary}
+              />
+              <Text
+                className="ml-1"
+                style={{
+                  color: colors.accent.primary,
+                  fontSize: 10,
+                  fontWeight: "700",
+                }}
+              >
+                Up next
+              </Text>
+            </View>
+          )}
+        </View>
       </View>
       {onMenuPress && (
         <View className="justify-center pl-1">
