@@ -9,6 +9,7 @@ import { useDownloadManager } from "@/hooks/useDownloadManager";
 import { useFavorites } from "@/hooks/useFavorites";
 import { HistoryItem, useHistory } from "@/hooks/useHistory";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useNaatPlayback } from "@/hooks/useNaatPlayback";
 import { appwriteService } from "@/services/appwrite";
 import { audioDownloadService } from "@/services/audioDownload";
 import { storageService } from "@/services/storage";
@@ -185,7 +186,9 @@ export default function HistoryScreen() {
     refresh,
     clearHistory,
     removeFromHistory,
+    updateNaat,
   } = useHistory();
+  const { playNext, addToQueue } = useNaatPlayback(history);
 
   // Download manager (must be after history is declared)
   const { downloadStates, handleDownload } = useDownloadManager(history);
@@ -265,6 +268,7 @@ export default function HistoryScreen() {
                   router.push({
                     pathname: "/video",
                     params: {
+                      naatId: naat.$id,
                       videoUrl:
                         naat.videoUrl ||
                         (naat.youtubeId
@@ -331,6 +335,7 @@ export default function HistoryScreen() {
                       router.push({
                         pathname: "/video",
                         params: {
+                          naatId: naat.$id,
                           videoUrl: naat.videoUrl,
                           title: naat.title,
                           channelName: naat.channelName,
@@ -359,6 +364,7 @@ export default function HistoryScreen() {
           isLocalFile,
           audioId: audioId,
           youtubeId: naat.youtubeId,
+          naatId: naat.$id,
         };
 
         await loadAndPlay(audioMetadata);
@@ -390,6 +396,7 @@ export default function HistoryScreen() {
                   router.push({
                     pathname: "/video",
                     params: {
+                      naatId: naat.$id,
                       videoUrl:
                         naat.videoUrl ||
                         (naat.youtubeId
@@ -434,6 +441,7 @@ export default function HistoryScreen() {
           router.push({
             pathname: "/video",
             params: {
+              naatId: naat.$id,
               videoUrl:
                 naat.videoUrl ||
                 (naat.youtubeId
@@ -513,6 +521,7 @@ export default function HistoryScreen() {
       router.push({
         pathname: "/video",
         params: {
+          naatId: selectedNaat.$id,
           videoUrl:
             selectedNaat.videoUrl ||
             (selectedNaat.youtubeId
@@ -806,7 +815,10 @@ export default function HistoryScreen() {
           onDownload={handleDownloadFromSheet}
           isFavorite={selectedNaat ? isFavorite(selectedNaat.$id) : false}
           onToggleFavorite={handleToggleFavorite}
+          onPlayNext={(naat) => void playNext(naat.$id)}
+          onAddToQueue={(naat) => void addToQueue(naat.$id)}
           onAlternatePlay={handleAlternatePlay}
+          onBestChanged={(naatId, best) => updateNaat(naatId, { best })}
           isDownloaded={
             selectedNaat
               ? downloadStates[selectedNaat.$id]?.isDownloaded

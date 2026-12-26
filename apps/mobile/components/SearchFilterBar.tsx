@@ -24,6 +24,8 @@ interface SearchFilterBarProps {
   onDurationChange: (duration: DurationOption) => void;
   pureOnly?: boolean;
   onPureOnlyChange?: (value: boolean) => void;
+  teenageOnly?: boolean;
+  onTeenageOnlyChange?: (value: boolean) => void;
 }
 
 export function SearchFilterBar({
@@ -34,6 +36,8 @@ export function SearchFilterBar({
   onDurationChange,
   pureOnly = false,
   onPureOnlyChange,
+  teenageOnly = false,
+  onTeenageOnlyChange,
 }: SearchFilterBarProps) {
   return (
     <View style={{ backgroundColor: colors.background.primary }}>
@@ -58,13 +62,36 @@ export function SearchFilterBar({
           <Ionicons
             name="cut-outline"
             size={14}
-            color={pureOnly ? "#fff" : "#d4d4d8"}
+            color={pureOnly ? colors.text.inverse : colors.text.secondary}
           />
           <Text
             className="font-medium text-xs ml-1.5"
-            style={{ color: pureOnly ? "#fff" : "#d4d4d8" }}
+            style={{ color: pureOnly ? colors.text.inverse : colors.text.secondary }}
           >
             Pure
+          </Text>
+        </Pressable>
+
+        {/* Teenage voice ready Toggle */}
+        <Pressable
+          onPress={() => onTeenageOnlyChange?.(!teenageOnly)}
+          className="mr-2 px-3 py-1.5 rounded-full flex-row items-center"
+          style={{
+            backgroundColor: teenageOnly
+              ? colors.accent.primary
+              : colors.background.tertiary,
+          }}
+        >
+          <Ionicons
+            name="mic-outline"
+            size={14}
+            color={teenageOnly ? colors.text.inverse : colors.text.secondary}
+          />
+          <Text
+            className="font-medium text-xs ml-1.5"
+            style={{ color: teenageOnly ? colors.text.inverse : colors.text.secondary }}
+          >
+            Teenage
           </Text>
         </Pressable>
 
@@ -91,13 +118,13 @@ export function SearchFilterBar({
           <Ionicons
             name="globe"
             size={14}
-            color={selectedChannelId === null ? colors.text.primary : "#d4d4d8"}
+            color={selectedChannelId === null ? colors.text.primary : colors.text.secondary}
           />
           <Text
             className={`font-medium text-xs ml-1.5`}
             style={{
               color:
-                selectedChannelId === null ? colors.text.primary : "#d4d4d8",
+                selectedChannelId === null ? colors.text.primary : colors.text.secondary,
             }}
           >
             All
@@ -125,7 +152,7 @@ export function SearchFilterBar({
                   color:
                     selectedChannelId === channel.id
                       ? colors.text.primary
-                      : "#d4d4d8",
+                      : colors.text.secondary,
                 }}
               >
                 {channel.name}
@@ -161,7 +188,7 @@ export function SearchFilterBar({
               color={
                 selectedDuration === filter.value
                   ? colors.text.primary
-                  : "#d4d4d8"
+                  : colors.text.secondary
               }
             />
             <Text
@@ -170,7 +197,7 @@ export function SearchFilterBar({
                 color:
                   selectedDuration === filter.value
                     ? colors.text.primary
-                    : "#d4d4d8",
+                    : colors.text.secondary,
               }}
             >
               {filter.label}

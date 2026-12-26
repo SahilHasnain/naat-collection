@@ -1,0 +1,816 @@
+================================================ 
+[Fri 10/16/2026 10:40:42.56] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Naats with cutAudio in source collection: 792
+Completed +6 variants with matching source cutAudio: 15
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage.json
+Already uploaded: 1
+Eligible remaining: 14
+Uploads allowed today: 1
+
+[1/1] Owais Raza Qadri | Meeran Waliyon Ke Imam | Official Video
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/ca8JGKpnGAk
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+
+Finished: 1 uploaded, 0 failed.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Naats with cutAudio in source collection: 792
+Completed +6 variants with matching source cutAudio: 15
+Remaining start/end Shorts: 28
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage-shorts.json
+Already uploaded: 2
+Eligible remaining: 28
+Uploads allowed today: 2
+
+[1/2] Owais Raza Qadri | Meeran Waliyon Ke Imam | Official Video — start clip
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/AwGrVL96G5c
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+[2/2] Owais Raza Qadri | Meeran Waliyon Ke Imam | Official Video — end clip
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/a1QMWomtTtQ
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+
+Finished: 2 uploaded, 0 failed.
+[Fri 10/16/2026 10:43:02.57] Teenage-voice upload finished (exit 0) 
+================================================ 
+[Sat 10/17/2026  7:57:58.57] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Naats with cutAudio in source collection: 800
+Completed +6 variants with matching source cutAudio: 15
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage.json
+Already uploaded: 2
+Eligible remaining: 13
+Uploads allowed today: 1
+
+[1/1] Saare Parho Durood - Sarkar Aa Gaye - Owais Raza Qadri - 2025
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Failed: request to https://youtube.googleapis.com/upload/youtube/v3/videos?part=snippet&part=status&uploadType=multipart failed, reason: write ECONNRESET
+
+Finished: 0 uploaded, 1 failed.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Teenage uploader failed: fetch failed
+[Sat 10/17/2026  8:00:35.00] Teenage-voice upload finished (exit 1) 
+================================================ 
+[Sat 10/17/2026  8:15:35.54] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Naats with cutAudio in source collection: 801
+Completed +6 variants with matching source cutAudio: 15
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage.json
+Already uploaded: 2
+Eligible remaining: 13
+Uploads allowed today: 1
+
+[1/1] Saare Parho Durood - Sarkar Aa Gaye - Owais Raza Qadri - 2025
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/jE8CP6v3K9k
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+
+Finished: 1 uploaded, 0 failed.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Naats with cutAudio in source collection: 801
+Completed +6 variants with matching source cutAudio: 15
+Remaining start/end Shorts: 26
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage-shorts.json
+Already uploaded: 4
+Eligible remaining: 26
+Uploads allowed today: 2
+
+[1/2] Saare Parho Durood - Sarkar Aa Gaye - Owais Raza Qadri - 2025 — start clip
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/Clny-0utApI
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+[2/2] Saare Parho Durood - Sarkar Aa Gaye - Owais Raza Qadri - 2025 — end clip
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/HGGP-_OCgms
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+
+Finished: 2 uploaded, 0 failed.
+[Sat 10/17/2026  8:21:23.36] Teenage-voice upload finished (exit 0) 
+================================================ 
+[Sun 10/18/2026  7:30:03.13] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Naats with cutAudio in source collection: 832
+Completed +6 variants with matching source cutAudio: 15
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage.json
+Already uploaded: 3
+Eligible remaining: 12
+Uploads allowed today: 1
+
+[1/1] Owais Raza Qadri | Munawwar Meri Ankhon Ko | Official Video
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/6vtH-rlIJDI
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+
+Finished: 1 uploaded, 0 failed.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Naats with cutAudio in source collection: 833
+Completed +6 variants with matching source cutAudio: 15
+Remaining start/end Shorts: 24
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage-shorts.json
+Already uploaded: 6
+Eligible remaining: 24
+Uploads allowed today: 2
+
+[1/2] Owais Raza Qadri | Munawwar Meri Ankhon Ko | Official Video — start clip
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/A-WsQK7_Mtw
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+[2/2] Owais Raza Qadri | Munawwar Meri Ankhon Ko | Official Video — end clip
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/fPU1nWB2j8I
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+
+Finished: 2 uploaded, 0 failed.
+[Sun 10/18/2026  7:43:48.29] Teenage-voice upload finished (exit 0) 
+================================================ 
+[Wed 10/21/2026 10:07:42.12] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Teenage uploader failed: fetch failed
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Teenage uploader failed: fetch failed
+[Wed 10/21/2026 10:07:53.79] Teenage-voice upload finished (exit 1) 
+================================================ 
+[Fri 10/23/2026 10:16:52.06] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+The system cannot find the path specified.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+The system cannot find the path specified.
+[Fri 10/23/2026 10:16:52.33] Teenage-voice upload finished (exit 3) 
+================================================ 
+[Sun 10/25/2026  7:38:55.85] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+The system cannot find the path specified.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+The system cannot find the path specified.
+[Sun 10/25/2026  7:38:56.48] Teenage-voice upload finished (exit 3) 
+================================================ 
+[Mon 10/26/2026 18:40:01.44] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+The system cannot find the path specified.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+The system cannot find the path specified.
+[Mon 10/26/2026 18:40:01.54] Teenage-voice upload finished (exit 3) 
+================================================ 
+[Mon 10/26/2026 19:02:41.98] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+The system cannot find the path specified.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+The system cannot find the path specified.
+[Mon 10/26/2026 19:02:42.15] Teenage-voice upload finished (exit 3) 
+================================================ 
+[Mon 10/26/2026 19:03:47.08] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+The system cannot find the path specified.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+The system cannot find the path specified.
+[Mon 10/26/2026 19:03:47.23] Teenage-voice upload finished (exit 3) 
+================================================ 
+[Mon 10/26/2026 19:04:05.71] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+The system cannot find the path specified.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+The system cannot find the path specified.
+[Mon 10/26/2026 19:04:06.02] Teenage-voice upload finished (exit 3) 
+================================================ 
+[Mon 10/26/2026 19:23:53.62] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Teenage uploader failed: fetch failed
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Teenage uploader failed: fetch failed
+[Mon 10/26/2026 19:24:53.54] Teenage-voice upload finished (exit 1) 
+================================================ 
+[Mon 10/26/2026 19:36:33.58] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Naats with cutAudio in source collection: 889
+Completed +6 variants with matching source cutAudio: 15
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage.json
+Already uploaded: 4
+Eligible remaining: 11
+Uploads allowed today: 1
+
+[1/1] Mustafa Jaan e Rehmat Pe Lakhon Salam - Owais Raza Qadri - 2026
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Failed: request to https://youtube.googleapis.com/upload/youtube/v3/videos?part=snippet&part=status&uploadType=multipart failed, reason: write ECONNRESET
+
+Finished: 0 uploaded, 1 failed.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Naats with cutAudio in source collection: 889
+Completed +6 variants with matching source cutAudio: 15
+Remaining start/end Shorts: 22
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage-shorts.json
+Already uploaded: 8
+Eligible remaining: 22
+Uploads allowed today: 2
+
+[1/2] Mustafa Jaan e Rehmat Pe Lakhon Salam - Owais Raza Qadri - 2026 — start clip
+  Downloading teenage-voice audio...
+  Network error during Appwrite teenage-audio download (attempt 1/5); retrying in 1s: terminated
+  Network error during Appwrite teenage-audio download (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite teenage-audio download (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite teenage-audio download (attempt 4/5); retrying in 8s: fetch failed
+  Failed: fetch failed
+[2/2] Mustafa Jaan e Rehmat Pe Lakhon Salam - Owais Raza Qadri - 2026 — end clip
+  Downloading teenage-voice audio...
+  Network error during Appwrite teenage-audio download (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite teenage-audio download (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite teenage-audio download (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite teenage-audio download (attempt 4/5); retrying in 8s: fetch failed
+  Failed: fetch failed
+
+Finished: 0 uploaded, 2 failed.
+[Mon 10/26/2026 19:42:23.41] Teenage-voice upload finished (exit 0) 
+================================================ 
+[Mon 10/26/2026 19:53:37.53] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Naats with cutAudio in source collection: 889
+Completed +6 variants with matching source cutAudio: 15
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage.json
+Already uploaded: 4
+Eligible remaining: 11
+Uploads allowed today: 1
+
+[1/1] Mustafa Jaan e Rehmat Pe Lakhon Salam - Owais Raza Qadri - 2026
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/T2DQlqJSSbs
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+
+Finished: 1 uploaded, 0 failed.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Naats with cutAudio in source collection: 889
+Completed +6 variants with matching source cutAudio: 15
+Remaining start/end Shorts: 22
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage-shorts.json
+Already uploaded: 8
+Eligible remaining: 22
+Uploads allowed today: 2
+
+[1/2] Mustafa Jaan e Rehmat Pe Lakhon Salam - Owais Raza Qadri - 2026 — start clip
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/CmIbfioBURI
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+[2/2] Mustafa Jaan e Rehmat Pe Lakhon Salam - Owais Raza Qadri - 2026 — end clip
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/V5JnYa4uitA
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+
+Finished: 2 uploaded, 0 failed.
+[Mon 10/26/2026 20:00:47.90] Teenage-voice upload finished (exit 0) 
+================================================ 
+[Tue 10/27/2026  7:57:57.22] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+No active Node.js version is configured. Run `nvm install <version>` then `nvm use <version>`.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+No active Node.js version is configured. Run `nvm install <version>` then `nvm use <version>`.
+[Tue 10/27/2026  7:57:57.51] Teenage-voice upload finished (exit 1) 
+================================================ 
+[Thu 10/29/2026 15:02:48.17] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Naats with cutAudio in source collection: 946
+Completed +6 variants with matching source cutAudio: 16
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage.json
+Already uploaded: 5
+Eligible remaining: 11
+Uploads allowed today: 1
+
+[1/1] Balaghal Ula Bi Kamaalihi - Owais Raza Qadri - 2026
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/LZ0tgqkdZyI
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+
+Finished: 1 uploaded, 0 failed.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Naats with cutAudio in source collection: 946
+Completed +6 variants with matching source cutAudio: 16
+Remaining start/end Shorts: 22
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage-shorts.json
+Already uploaded: 10
+Eligible remaining: 22
+Uploads allowed today: 2
+
+[1/2] Balaghal Ula Bi Kamaalihi - Owais Raza Qadri - 2026 — start clip
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Failed: request to https://youtube.googleapis.com/upload/youtube/v3/videos?part=snippet&part=status&uploadType=multipart failed, reason: getaddrinfo ENOTFOUND youtube.googleapis.com
+[2/2] Balaghal Ula Bi Kamaalihi - Owais Raza Qadri - 2026 — end clip
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/fWpVSfq6iNw
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+
+Finished: 1 uploaded, 1 failed.
+[Thu 10/29/2026 15:12:14.46] Teenage-voice upload finished (exit 0) 
+================================================ 
+[Fri 10/30/2026  8:52:26.23] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Naats with cutAudio in source collection: 959
+Completed +6 variants with matching source cutAudio: 16
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage.json
+Already uploaded: 6
+Eligible remaining: 10
+Uploads allowed today: 1
+
+[1/1] Owais Raza Qadri | Jashne Amad e Rasool | Rabi Ul Awwal Kalam
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/_DvD4Lev2tY
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+
+Finished: 1 uploaded, 0 failed.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Naats with cutAudio in source collection: 959
+Completed +6 variants with matching source cutAudio: 16
+Remaining start/end Shorts: 21
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage-shorts.json
+Already uploaded: 11
+Eligible remaining: 21
+Uploads allowed today: 2
+
+[1/2] Balaghal Ula Bi Kamaalihi - Owais Raza Qadri - 2026 — start clip
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/wbFOQulU6ww
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+[2/2] Owais Raza Qadri | Jashne Amad e Rasool | Rabi Ul Awwal Kalam — start clip
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/8iOpdG0ikZo
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+
+Finished: 2 uploaded, 0 failed.
+[Fri 10/30/2026  9:05:31.84] Teenage-voice upload finished (exit 0) 
+================================================ 
+[Sat 10/31/2026  8:48:18.61] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+  Network error during Appwrite naat list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite naat list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite naat list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite naat list request (attempt 4/5); retrying in 8s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 4/5); retrying in 8s: fetch failed
+Teenage uploader failed: fetch failed
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+  Network error during Appwrite naat list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite naat list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite naat list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite naat list request (attempt 4/5); retrying in 8s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 4/5); retrying in 8s: fetch failed
+Teenage uploader failed: fetch failed
+[Sat 10/31/2026  8:49:18.95] Teenage-voice upload finished (exit 1) 
+================================================ 
+[Sat 10/31/2026  9:31:02.85] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Naats with cutAudio in source collection: 971
+Completed +6 variants with matching source cutAudio: 17
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage.json
+Already uploaded: 7
+Eligible remaining: 10
+Uploads allowed today: 1
+
+[1/1] Khuda Ke Fazl Se Ham Par Hai Saya - Owais Raza Qadri - 2023
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/_AL0jzT_oog
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+
+Finished: 1 uploaded, 0 failed.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Naats with cutAudio in source collection: 971
+Completed +6 variants with matching source cutAudio: 17
+Remaining start/end Shorts: 21
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage-shorts.json
+Already uploaded: 13
+Eligible remaining: 21
+Uploads allowed today: 2
+
+[1/2] Owais Raza Qadri | Jashne Amad e Rasool | Rabi Ul Awwal Kalam — end clip
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/tlc77TnMQeY
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+[2/2] Khuda Ke Fazl Se Ham Par Hai Saya - Owais Raza Qadri - 2023 — start clip
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/NamOo6a94P0
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+
+Finished: 2 uploaded, 0 failed.
+[Sat 10/31/2026  9:41:20.55] Teenage-voice upload finished (exit 0) 
+================================================ 
+[Sun 11/01/2026  8:26:05.05] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Naats with cutAudio in source collection: 971
+Completed +6 variants with matching source cutAudio: 17
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage.json
+Already uploaded: 8
+Eligible remaining: 9
+Uploads allowed today: 1
+
+[1/1] Ye Sab Tumhara Karam Hai Aaqa - Owais Raza Qadri - 2022
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/_S-2VyQae10
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+
+Finished: 1 uploaded, 0 failed.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Naats with cutAudio in source collection: 971
+Completed +6 variants with matching source cutAudio: 17
+Remaining start/end Shorts: 19
+Progress file: D:\Projects\naat-collection\scripts\youtube-upload\progress-teenage-shorts.json
+Already uploaded: 15
+Eligible remaining: 19
+Uploads allowed today: 2
+
+[1/2] Khuda Ke Fazl Se Ham Par Hai Saya - Owais Raza Qadri - 2023 — end clip
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/Zo1wq3Phdls
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+[2/2] Ye Sab Tumhara Karam Hai Aaqa - Owais Raza Qadri - 2022 — start clip
+  Downloading teenage-voice audio...
+  Downloading source naat thumbnail...
+  Creating video...
+  Uploading to teenage-voice channel...
+  Uploaded: https://youtu.be/7CtSR3GWH_k
+  Play Store comment added (pin it manually in YouTube Studio if desired)
+
+Finished: 2 uploaded, 0 failed.
+[Sun 11/01/2026  8:33:28.19] Teenage-voice upload finished (exit 0) 
+================================================ 
+[Mon 11/02/2026  8:28:33.58] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Teenage uploader failed: This project is in readonly mode. Please contact the organization admin for details.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Teenage uploader failed: This project is in readonly mode. Please contact the organization admin for details.
+[Mon 11/02/2026  8:29:16.99] Teenage-voice upload finished (exit 1) 
+================================================ 
+[Tue 11/03/2026 10:34:49.73] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Teenage uploader failed: This project is in readonly mode. Please contact the organization admin for details.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Teenage uploader failed: This project is in readonly mode. Please contact the organization admin for details.
+[Tue 11/03/2026 10:35:22.58] Teenage-voice upload finished (exit 1) 
+================================================ 
+[Wed 11/04/2026  7:17:41.97] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Teenage uploader failed: This project is in readonly mode. Please contact the organization admin for details.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Teenage uploader failed: This project is in readonly mode. Please contact the organization admin for details.
+[Wed 11/04/2026  7:18:27.69] Teenage-voice upload finished (exit 1) 
+================================================ 
+[Thu 11/05/2026  9:53:18.00] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Teenage uploader failed: This project is in readonly mode. Please contact the organization admin for details.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Teenage uploader failed: This project is in readonly mode. Please contact the organization admin for details.
+[Thu 11/05/2026  9:53:56.53] Teenage-voice upload finished (exit 1) 
+================================================ 
+[Fri 11/06/2026  6:57:14.58] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+  Network error during Appwrite naat list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite naat list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite naat list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite naat list request (attempt 4/5); retrying in 8s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 4/5); retrying in 8s: fetch failed
+Teenage uploader failed: fetch failed
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+  Network error during Appwrite naat list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite naat list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite naat list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite naat list request (attempt 4/5); retrying in 8s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 4/5); retrying in 8s: fetch failed
+Teenage uploader failed: fetch failed
+[Fri 11/06/2026  6:58:13.98] Teenage-voice upload finished (exit 1) 
+================================================ 
+[Sat 11/07/2026 12:44:49.46] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+================================================ 
+[Sun 11/08/2026 10:39:46.85] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+================================================ 
+[Mon 11/09/2026 12:00:31.49] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Teenage uploader failed: This project is in readonly mode. Please contact the organization admin for details.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Teenage uploader failed: This project is in readonly mode. Please contact the organization admin for details.
+[Mon 11/09/2026 12:01:40.26] Teenage-voice upload finished (exit 1) 
+================================================ 
+[Tue 11/10/2026  0:38:37.20] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+  Network error during Appwrite naat list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite naat list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite naat list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite naat list request (attempt 4/5); retrying in 8s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 4/5); retrying in 8s: fetch failed
+Teenage uploader failed: fetch failed
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+  Network error during Appwrite naat list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite naat list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite naat list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite naat list request (attempt 4/5); retrying in 8s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 4/5); retrying in 8s: fetch failed
+Teenage uploader failed: fetch failed
+[Tue 11/10/2026  0:39:38.97] Teenage-voice upload finished (exit 1) 
+================================================ 
+[Thu 11/12/2026  8:30:40.71] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Teenage uploader failed: This project is in readonly mode. Please contact the organization admin for details.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Teenage uploader failed: This project is in readonly mode. Please contact the organization admin for details.
+[Thu 11/12/2026  8:31:16.92] Teenage-voice upload finished (exit 1) 
+================================================ 
+[Sat 11/14/2026  7:39:17.84] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+  Network error during Appwrite naat list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite naat list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite naat list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 4/5); retrying in 8s: fetch failed
+  Network error during Appwrite naat list request (attempt 4/5); retrying in 8s: fetch failed
+Teenage uploader failed: fetch failed
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+  Network error during Appwrite naat list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite naat list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite naat list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite naat list request (attempt 4/5); retrying in 8s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 4/5); retrying in 8s: fetch failed
+Teenage uploader failed: fetch failed
+[Sat 11/14/2026  7:40:19.23] Teenage-voice upload finished (exit 1) 
+================================================ 
+[Mon 12/07/2026  8:27:06.61] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Teenage uploader failed: This project is in readonly mode. Please contact the organization admin for details.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Teenage uploader failed: This project is in readonly mode. Please contact the organization admin for details.
+[Mon 12/07/2026  8:27:44.73] Teenage-voice upload finished (exit 1) 
+================================================ 
+[Tue 12/08/2026  4:38:14.63] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+  Network error during Appwrite naat list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite naat list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite naat list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite naat list request (attempt 4/5); retrying in 8s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 4/5); retrying in 8s: fetch failed
+Teenage uploader failed: fetch failed
+================================================ 
+[Wed 12/09/2026 11:10:12.93] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Teenage uploader failed: This project is in readonly mode. Please contact the organization admin for details.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Teenage uploader failed: This project is in readonly mode. Please contact the organization admin for details.
+[Wed 12/09/2026 11:10:49.44] Teenage-voice upload finished (exit 1) 
+================================================ 
+[Thu 12/10/2026 10:27:31.83] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+Teenage uploader failed: This project is in readonly mode. Please contact the organization admin for details.
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+Teenage uploader failed: This project is in readonly mode. Please contact the organization admin for details.
+[Thu 12/10/2026 10:28:15.75] Teenage-voice upload finished (exit 1) 
+================================================ 
+[Fri 12/11/2026  9:17:53.01] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+  Network error during Appwrite naat list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite naat list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite naat list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite naat list request (attempt 4/5); retrying in 8s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 4/5); retrying in 8s: fetch failed
+Teenage uploader failed: fetch failed
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+  Network error during Appwrite naat list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite naat list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite naat list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite naat list request (attempt 4/5); retrying in 8s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 4/5); retrying in 8s: fetch failed
+Teenage uploader failed: fetch failed
+[Fri 12/11/2026  9:18:57.54] Teenage-voice upload finished (exit 1) 
+================================================ 
+[Sat 12/12/2026  8:37:20.24] Teenage-voice upload started 
+--- 1 regular teenage-voice video --- 
+Teenage Voice YouTube Uploader (+6 semitones)
+
+  Network error during Appwrite naat list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite naat list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite naat list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 4/5); retrying in 8s: fetch failed
+  Network error during Appwrite naat list request (attempt 4/5); retrying in 8s: fetch failed
+Teenage uploader failed: fetch failed
+--- 2 teenage-voice Shorts (start/end clips) --- 
+Teenage Voice YouTube Shorts (+6 semitones)
+
+  Network error during Appwrite naat list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 1/5); retrying in 1s: fetch failed
+  Network error during Appwrite naat list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 2/5); retrying in 2s: fetch failed
+  Network error during Appwrite naat list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 3/5); retrying in 4s: fetch failed
+  Network error during Appwrite naat list request (attempt 4/5); retrying in 8s: fetch failed
+  Network error during Appwrite voice-variant list request (attempt 4/5); retrying in 8s: fetch failed
+Teenage uploader failed: fetch failed
+[Sat 12/12/2026  8:38:19.12] Teenage-voice upload finished (exit 1) 

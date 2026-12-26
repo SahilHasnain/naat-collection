@@ -1,10 +1,10 @@
 import { colors } from "@/constants/theme";
-import { AuthModal } from "@/components/AuthModal";
+import { NATIVE_APP_URL } from "@/config/brand";
+import { features } from "@/config/features";
 import { Ionicons } from "@expo/vector-icons";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
 import { useTheme } from "@/contexts/ThemeContext";
 import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
-import React from "react";
 import { Linking, Platform, StyleSheet, Text, View } from "react-native";
 import Animated, {
   SharedValue,
@@ -12,10 +12,6 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Pressable from "./ResponsivePressable";
-
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const brand = require("../brand.config.js");
-const NATIVE_APP_URL = `https://play.google.com/store/apps/details?id=${brand.app.packageId}`;
 
 interface AnimatedTabBarProps extends BottomTabBarProps {
   translateY: SharedValue<number>;
@@ -34,8 +30,18 @@ export function AnimatedTabBar({
   const insets = useSafeAreaInsets();
   const { isDesktopWeb } = useResponsiveLayout();
   const TAB_BAR_HEIGHT = 56; // Reduced height for cleaner look
-  const [authModalVisible, setAuthModalVisible] = React.useState(false);
-  const { preference, cycleTheme, libraryOpen, setLibraryOpen } = useTheme();
+  const { libraryOpen, setLibraryOpen } = useTheme();
+  const libraryPopoverStyle = [
+    styles.libraryPopover,
+    {
+      backgroundColor: colors.background.primary,
+      borderColor: colors.border.secondary,
+    },
+  ];
+  const libraryItemTextStyle = [
+    styles.libraryItemText,
+    { color: colors.text.primary },
+  ];
 
   const animatedStyle = useAnimatedStyle(() => {
     if (isDesktopWeb) {
@@ -57,6 +63,7 @@ export function AnimatedTabBar({
       route.name !== "downloads" &&
       route.name !== "video" &&
       route.name !== "player" &&
+      route.name !== "profile" &&
       route.name !== "naat" &&
       !route.name.startsWith("naat/") &&
       route.name !== "+not-found" &&
@@ -102,7 +109,7 @@ export function AnimatedTabBar({
                 height: TAB_BAR_HEIGHT + insets.bottom,
                 paddingBottom: insets.bottom + 4,
               }),
-          zIndex: 100,
+          zIndex: 1001,
           ...Platform.select({
             ios: {
               shadowColor: "#000",
@@ -111,7 +118,7 @@ export function AnimatedTabBar({
               shadowRadius: 2,
             },
             android: {
-              elevation: 8,
+              elevation: 12,
             },
           }),
         },
@@ -221,12 +228,26 @@ export function AnimatedTabBar({
       {libraryOpen && (
         <View
           style={[
-            styles.libraryPopover,
+            libraryPopoverStyle,
             isDesktopWeb
               ? { left: 224, top: 112 + libraryIndex * 56 }
-              : { right: 8, bottom: TAB_BAR_HEIGHT + insets.bottom + 8 },
+              : { right: 8, bottom: 64 },
           ]}
         >
+          {features.showProfileTab && (
+            <Pressable
+              onPress={() => {
+                setLibraryOpen(false);
+                navigation.navigate("profile");
+              }}
+              style={styles.libraryItem}
+              accessibilityRole="button"
+              accessibilityLabel="Open profile"
+            >
+              <Ionicons name="person-outline" size={18} color={colors.text.primary} />
+              <Text style={libraryItemTextStyle}>Profile</Text>
+            </Pressable>
+          )}
           <Pressable
             onPress={() => {
               setLibraryOpen(false);
@@ -236,7 +257,7 @@ export function AnimatedTabBar({
             accessibilityRole="button"
             accessibilityLabel="Open favorites"
           >
-            <Text style={styles.libraryItemText}>Favorites</Text>
+            <Text style={libraryItemTextStyle}>Favorites</Text>
           </Pressable>
           <Pressable
             onPress={() => {
@@ -247,34 +268,7 @@ export function AnimatedTabBar({
             accessibilityRole="button"
             accessibilityLabel="Open downloads"
           >
-            <Text style={styles.libraryItemText}>Downloads</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => {
-              setLibraryOpen(false);
-              setAuthModalVisible(true);
-            }}
-            style={styles.libraryItem}
-            accessibilityRole="button"
-            accessibilityLabel="Open profile"
-          >
-            <Ionicons name="person-outline" size={18} color={colors.text.primary} />
-            <Text style={styles.libraryItemText}>Profile</Text>
-            </Pressable>
-          <Pressable
-            onPress={cycleTheme}
-            style={styles.libraryItem}
-            accessibilityRole="button"
-            accessibilityLabel="Change theme"
-          >
-            <Ionicons
-              name={preference === "light" ? "sunny-outline" : preference === "dark" ? "moon-outline" : "contrast-outline"}
-              size={18}
-              color={colors.text.primary}
-            />
-            <Text style={styles.libraryItemText}>
-              Theme: {preference[0].toUpperCase() + preference.slice(1)}
-            </Text>
+            <Text style={libraryItemTextStyle}>Downloads</Text>
           </Pressable>
           {!isDesktopWeb && Platform.OS === "web" && (
             <Pressable
@@ -287,15 +281,11 @@ export function AnimatedTabBar({
               accessibilityLabel="Install app"
             >
               <Ionicons name="download-outline" size={18} color={colors.text.primary} />
-              <Text style={styles.libraryItemText}>Install App</Text>
+              <Text style={libraryItemTextStyle}>Install App</Text>
             </Pressable>
           )}
         </View>
       )}
-      <AuthModal
-        visible={authModalVisible}
-        onClose={() => setAuthModalVisible(false)}
-      />
     </>
   );
 }
@@ -305,16 +295,16 @@ const styles = StyleSheet.create({
     position: "absolute",
     minWidth: 180,
     borderRadius: 14,
-    paddingVertical: 6,
-    backgroundColor: colors.background.elevated,
+    paddingVertical: 4,
+    backgroundColor: colors.background.primary,
     borderWidth: 1,
     borderColor: colors.border.secondary,
-    zIndex: 110,
+    zIndex: 1100,
     shadowColor: "#000",
     shadowOpacity: 0.35,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
-    elevation: 8,
+    elevation: 16,
   },
   libraryItem: {
     paddingHorizontal: 16,

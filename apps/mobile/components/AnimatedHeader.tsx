@@ -1,22 +1,20 @@
 import { colors } from "@/constants/theme";
-import { APP_NAME } from "@/config/brand";
+import { APP_NAME, NATIVE_APP_URL } from "@/config/brand";
+import { features } from "@/config/features";
+import { BRAND_LOGO } from "@/brands/assets";
 import { useLayoutMode } from "@/contexts/LayoutModeContext";
-import { useAuth } from "@/contexts/AuthContext";
+import { useTheme } from "@/contexts/ThemeContext";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import React, { useEffect, useRef, useState } from "react";
+import { useRouter } from "expo-router";
+import React, { useEffect, useRef } from "react";
 import { Linking, Text, TextInput, View } from "react-native";
 import Animated, {
     useAnimatedStyle,
     type SharedValue,
 } from "react-native-reanimated";
 import Pressable from "./ResponsivePressable";
-import { AuthModal } from "./AuthModal";
-
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const brand = require("../brand.config.js");
-const NATIVE_APP_URL = `https://play.google.com/store/apps/details?id=${brand.app.packageId}`;
 
 interface AnimatedHeaderProps {
   translateY: SharedValue<number>;
@@ -42,9 +40,9 @@ export function AnimatedHeader({
 }: AnimatedHeaderProps) {
   const inputRef = useRef<TextInput>(null);
   const { layoutMode, toggleLayoutMode } = useLayoutMode();
-  const { user } = useAuth();
+  const { preference, cycleTheme } = useTheme();
   const { isDesktopWeb } = useResponsiveLayout();
-  const [isAuthModalVisible, setIsAuthModalVisible] = useState(false);
+  const router = useRouter();
 
   // Auto-focus input when search mode activates or focus is re-requested
   useEffect(() => {
@@ -151,7 +149,7 @@ export function AnimatedHeader({
                 style={{ width: 32, height: 32 }}
               >
                 <Image
-                  source={require("@/assets/images/android-icon-foreground.png")}
+                  source={BRAND_LOGO}
                   style={{ width: 32, height: 32 }}
                   contentFit="cover"
                 />
@@ -164,15 +162,38 @@ export function AnimatedHeader({
               </Text>
             </View>
 
-            {/* Layout mode toggle */}
+            {!isDesktopWeb && (
+              <>
+                {/* Layout mode toggle */}
+                <Pressable
+                  onPress={toggleLayoutMode}
+                  className="items-center justify-center rounded-full"
+                  accessibilityLabel={
+                    layoutMode === "grid"
+                      ? "Switch to YouTube layout"
+                      : "Switch to grid layout"
+                  }
+                  accessibilityRole="button"
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  style={{
+                    width: 36,
+                    height: 36,
+                    backgroundColor: colors.background.secondary,
+                  }}
+                >
+                  <Ionicons
+                    name={layoutMode === "grid" ? "list" : "grid"}
+                    size={20}
+                    color={colors.text.secondary}
+                  />
+                </Pressable>
+              </>
+            )}
+
             <Pressable
-              onPress={toggleLayoutMode}
-              className="items-center justify-center rounded-full"
-              accessibilityLabel={
-                layoutMode === "grid"
-                  ? "Switch to YouTube layout"
-                  : "Switch to grid layout"
-              }
+              onPress={cycleTheme}
+              className="ml-2 items-center justify-center rounded-full"
+              accessibilityLabel="Change theme"
               accessibilityRole="button"
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               style={{
@@ -182,8 +203,14 @@ export function AnimatedHeader({
               }}
             >
               <Ionicons
-                name={layoutMode === "grid" ? "list" : "grid"}
-                size={20}
+                name={
+                  preference === "light"
+                    ? "sunny-outline"
+                    : preference === "dark"
+                      ? "moon-outline"
+                      : "contrast-outline"
+                }
+                size={18}
                 color={colors.text.secondary}
               />
             </Pressable>
@@ -210,34 +237,31 @@ export function AnimatedHeader({
                     Install App
                   </Text>
                 </Pressable>
-                <Pressable
-                  onPress={() => setIsAuthModalVisible(true)}
-                  className="ml-2 items-center justify-center rounded-full"
-                  accessibilityLabel={user ? "Open account" : "Sign in"}
-                  accessibilityRole="button"
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  style={{
-                    width: 36,
-                    height: 36,
-                    backgroundColor: colors.background.secondary,
-                  }}
-                >
-                  <Ionicons
-                    name={user ? "person" : "person-outline"}
-                    size={20}
-                    color={colors.text.secondary}
-                  />
-                </Pressable>
+                {features.showProfileTab && (
+                  <Pressable
+                    onPress={() => router.push("/profile")}
+                    className="ml-2 items-center justify-center rounded-full"
+                    accessibilityLabel="Open profile"
+                    accessibilityRole="button"
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    style={{
+                      width: 36,
+                      height: 36,
+                      backgroundColor: colors.background.secondary,
+                    }}
+                  >
+                    <Ionicons
+                      name="person-outline"
+                      size={20}
+                      color={colors.text.secondary}
+                    />
+                  </Pressable>
+                )}
               </>
             )}
           </View>
         )}
       </View>
-
-      <AuthModal
-        visible={isAuthModalVisible}
-        onClose={() => setIsAuthModalVisible(false)}
-      />
     </Animated.View>
   );
 }

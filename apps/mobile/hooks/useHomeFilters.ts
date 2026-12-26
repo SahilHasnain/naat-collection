@@ -3,8 +3,9 @@ import { useSearch as useSearchContext } from "@/contexts/SearchContext";
 import { useChannels } from "@/hooks/useChannels";
 import { useNaats } from "@/hooks/useNaats";
 import { useSearch } from "@/hooks/useSearch";
+import { useTeenageReady } from "@/hooks/useTeenageReady";
 import type { DurationOption, SortOption } from "@/types";
-import { filterNaatsByDuration } from "@naat-collection/shared";
+import { filterNaatsByDuration, hasAudio } from "@naat-collection/shared";
 import React, { useCallback, useState } from "react";
 
 export function useHomeFilters() {
@@ -13,45 +14,85 @@ export function useHomeFilters() {
   const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null);
   const [selectedDuration, setSelectedDuration] = useState<DurationOption>("all");
   const [pureOnly, setPureOnly] = useState(false);
+  const [teenageOnly, setTeenageOnly] = useState(false);
+  const [audioOnly, setAudioOnly] = useState(false);
 
   // Search-specific filters
   const [searchChannelId, setSearchChannelId] = useState<string | null>(null);
   const [searchDuration, setSearchDuration] = useState<DurationOption>("all");
   const [searchPureOnly, setSearchPureOnly] = useState(false);
+  const [searchTeenageOnly, setSearchTeenageOnly] = useState(false);
 
   const { showFilterModal, setShowFilterModal } = useFilterModal();
-  const { isSearchActive, activeSearchQuery } = useSearchContext();
+  const { isSearchActive, searchInput } = useSearchContext();
+
+  const {
+    readyAudioIds,
+    readyLoaded: teenageReadyLoaded,
+    loading: teenageReadyLoading,
+    error: teenageReadyError,
+    refresh: refreshTeenageReady,
+  } = useTeenageReady(teenageOnly || searchTeenageOnly);
 
   // Data fetching
   const { channels, loading: channelsLoading, refresh: refreshChannels } = useChannels();
-  const { naats, loading, error, hasMore, loadMore, refresh, removeNaat } = useNaats(selectedChannelId, selectedFilter, pureOnly);
-  const { results: searchResults, loading: searchLoading, setQuery } = useSearch(searchChannelId, searchPureOnly);
+  const { naats, loading, error, hasMore, loadMore, refresh, removeNaat, updateNaat } = useNaats(
+    selectedChannelId,
+    selectedFilter,
+    pureOnly,
+    teenageOnly,
+    readyAudioIds,
+  );
+  const { results: searchResults, loading: searchLoading, setQuery } = useSearch(
+    searchChannelId,
+    searchPureOnly,
+    searchTeenageOnly,
+    readyAudioIds,
+  );
 
-  const isShowingSearchResults = isSearchActive && activeSearchQuery.length > 0;
+  const isShowingSearchResults = isSearchActive && searchInput.trim().length > 0;
 
   // Compute display data
   const homeDisplayData = React.useMemo(() => {
-    return filterNaatsByDuration(naats, selectedDuration);
-  }, [naats, selectedDuration]);
+    let data = filterNaatsByDuration(naats, selectedDuration);
+    if (audioOnly) {
+      data = data.filter((naat) => hasAudio(naat));
+    }
+    return data;
+  }, [naats, selectedDuration, audioOnly]);
 
   const searchDisplayData = React.useMemo(() => {
-    return filterNaatsByDuration(searchResults, searchDuration);
-  }, [searchResults, searchDuration]);
+    let data = filterNaatsByDuration(searchResults, searchDuration);
+    if (audioOnly) {
+      data = data.filter((naat) => hasAudio(naat));
+    }
+    return data;
+  }, [searchResults, searchDuration, audioOnly]);
 
   const displayData = isShowingSearchResults ? searchDisplayData : homeDisplayData;
 
-  const isLoading = isShowingSearchResults ? searchLoading : loading;
+  const isTeenageFilterActive = isShowingSearchResults
+    ? searchTeenageOnly
+    : teenageOnly;
+  const isWaitingForTeenageReady =
+    isTeenageFilterActive && (!teenageReadyLoaded || teenageReadyLoading);
+  const isLoading =
+    (isShowingSearchResults ? searchLoading : loading) ||
+    isWaitingForTeenageReady;
 
   const hasActiveHomeFilters =
     selectedFilter !== "forYou" ||
     selectedChannelId !== null ||
     selectedDuration !== "all" ||
-    pureOnly;
+    pureOnly ||
+    teenageOnly ||
+    audioOnly;
 
   const resetSearchFilters = useCallback(() => {
     setSearchChannelId(null);
     setSearchDuration("all");
     setSearchPureOnly(false);
+    setSearchTeenageOnly(false);
   }, []);
 
   return {
@@ -60,16 +101,25 @@ export function useHomeFilters() {
     selectedChannelId, setSelectedChannelId,
     selectedDuration, setSelectedDuration,
     pureOnly, setPureOnly,
+    teenageOnly, setTeenageOnly,
+    audioOnly, setAudioOnly,
     // Search filters
     searchChannelId, setSearchChannelId,
     searchDuration, setSearchDuration,
     searchPureOnly, setSearchPureOnly,
+    searchTeenageOnly, setSearchTeenageOnly,
     resetSearchFilters,
+    // Teenage voice readiness
+    teenageReadyLoading,
+    teenageReadyLoaded,
+    teenageReadyError,
+    teenageReadyAudioIds: readyAudioIds,
+    refreshTeenageReady,
     // Filter modal
     showFilterModal, setShowFilterModal,
     // Data
     channels, channelsLoading, refreshChannels,
-    naats, loading, error, hasMore, loadMore, refresh, removeNaat,
+    naats, loading, error, hasMore, loadMore, refresh, removeNaat, updateNaat,
     searchResults, searchLoading, setQuery,
     // Derived
     isShowingSearchResults,

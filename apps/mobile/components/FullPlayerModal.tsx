@@ -1,22 +1,47 @@
 import { colors, shadows } from "@/constants/theme";
+import KebabMenuButton from "@/components/KebabMenuButton";
+import NaatCardMenu from "@/components/NaatCardMenu";
+import { features } from "@/config/features";
 import { useAudioPlayer } from "@/hooks/useAudioPlayer";
+import { useFavorites } from "@/hooks/useFavorites";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
 import { useTheme } from "@/contexts/ThemeContext";
-import { transformVoice, type VoicePreset } from "@/services/voiceTransform";
 import {
-  isNativeVoiceTransformAvailable,
-  transformVoiceUrlOnDevice,
-} from "@/services/nativeVoiceTransform";
+  clearPendingVoiceTransform,
+  getPendingVoiceTransform,
+  getVoiceUrl,
+  invalidateReadyVoiceAudioIds,
+  startVoiceTransform,
+  watchVoiceTransform,
+  type VoicePreset,
+} from "@/services/voiceTransform";
 import { audioDownloadService } from "@/services/audioDownload";
 import { appwriteService } from "@/services/appwrite";
 import { shareService } from "@/services/shareService";
-import { showErrorToast, showInfoToast, showSuccessToast } from "@/utils";
+import { storageService } from "@/services/storage";
+import { userProfileService } from "@/services/userProfile";
+import type { MenuAnchor, Naat } from "@/types";
+import {
+  dedupeRelatedNaats,
+  rankRelatedNaats,
+  tokenizeTitle,
+} from "@/utils/relatedScoring";
+import { resolveAudioMetadata } from "@/utils/audioMetadata";
+import {
+  showErrorToast,
+  showInfoToast,
+  showQueueFeedback,
+  showSuccessToast,
+} from "@/utils";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
 import { Image } from "expo-image";
-import React, { useEffect, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  FlatList,
+  Modal,
   Platform,
   StatusBar,
   StyleSheet,
@@ -43,12 +68,30 @@ const formatTime = (millis: number): string => {
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 };
 
+const getVoiceTransformStage = (progress: number): string => {
+  if (progress < 10) return "Queued";
+  if (progress < 35) return "Downloading audio";
+  if (progress < 85) return "Processing audio";
+  return "Uploading transformed audio";
+};
+
+const getVoicePresetLabel = (preset: VoicePreset): string => {
+  return preset === "high" ? "Teenage" : "Voice";
+};
+
+const voicePresetPreferenceKey = (trackId: string) =>
+  `@voice_preset_preference:${trackId}`;
+const VOICE_PRESETS: VoicePreset[] = ["high"];
+
 interface WebVolumeSliderProps {
   value: number;
   onChange: (value: number) => void;
 }
 
-const WebVolumeSlider: React.FC<WebVolumeSliderProps> = ({ value, onChange }) => {
+const WebVolumeSlider: React.FC<WebVolumeSliderProps> = ({
+  value,
+  onChange,
+}) => {
   if (Platform.OS !== "web") return null;
 
   return React.createElement("input", {
@@ -95,6 +138,8 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
     abRepeatPointB,
     isABRepeatActive,
     loadAndPlay,
+    playNext,
+    addToQueue,
     togglePlayPause,
     seek,
     setVolume,
@@ -103,7 +148,12 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
     setABRepeatPointA,
     setABRepeatPointB,
     clearABRepeat,
+    queue,
+    removeFromQueue,
+    clearQueue,
+    playFromQueue,
   } = useAudioPlayer();
+  const { isFavorite: isNaatFavorite, toggleFavorite } = useFavorites();
 
   const [isDownloaded, setIsDownloaded] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -116,6 +166,107 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
   const [voicePreset, setVoicePreset] = useState<VoicePreset | null>(null);
   const [isTransformingVoice, setIsTransformingVoice] = useState(false);
   const [voiceTransformProgress, setVoiceTransformProgress] = useState(0);
+  const [voiceTransformRefresh, setVoiceTransformRefresh] = useState(0);
+  const [showQueue, setShowQueue] = useState(false);
+  const [showRelated, setShowRelated] = useState(false);
+  const [relatedNaats, setRelatedNaats] = useState<Naat[]>([]);
+  const [relatedLoading, setRelatedLoading] = useState(false);
+  const [relatedError, setRelatedError] = useState<string | null>(null);
+  const [relatedMenu, setRelatedMenu] = useState<{
+    naat: Naat;
+    anchor: MenuAnchor;
+  } | null>(null);
+  const menuItemStyle = [
+    styles.menuItem,
+    { borderBottomColor: colors.border.menuDivider },
+  ];
+
+  useEffect(() => {
+    if (!showRelated || !currentAudio?.naatId) return;
+
+    let cancelled = false;
+    setRelatedLoading(true);
+    setRelatedError(null);
+
+    const loadRelated = async () => {
+      try {
+        const searchTokens = tokenizeTitle(currentAudio.title)
+          .sort((a, b) => b.length - a.length)
+          .slice(0, 2);
+        const [popular, ...searchResults] = await Promise.all([
+          appwriteService.getNaats(12, 0, "popular"),
+          ...searchTokens.map((token) => appwriteService.searchNaats(token)),
+        ]);
+        const [profile, watchTimestamps] = await Promise.all([
+          userProfileService.getProfile(),
+          storageService.getWatchHistoryTimestamps(),
+        ]);
+        const ranked = rankRelatedNaats({
+          currentId: currentAudio.naatId,
+          currentTitle: currentAudio.title,
+          candidates: [...searchResults.flat(), ...popular],
+          profile,
+          watchTimestamps,
+          limit: 8,
+        });
+
+        if (!cancelled) {
+          setRelatedNaats(dedupeRelatedNaats(ranked));
+        }
+      } catch (error) {
+        console.error("Failed to load related audio:", error);
+        if (!cancelled) {
+          setRelatedError("Unable to load related naats.");
+        }
+      } finally {
+        if (!cancelled) setRelatedLoading(false);
+      }
+    };
+
+    void loadRelated();
+    return () => {
+      cancelled = true;
+    };
+  }, [currentAudio, showRelated]);
+
+  const closeRelated = () => {
+    setShowRelated(false);
+    setRelatedMenu(null);
+  };
+
+  const queueRelatedNext = async (naat: Naat) => {
+    const metadata = await resolveAudioMetadata(naat);
+    if (!metadata) {
+      showErrorToast("Audio is unavailable for this naat.");
+      return;
+    }
+    showQueueFeedback(await playNext(metadata), "next");
+  };
+
+  const queueRelated = async (naat: Naat) => {
+    const metadata = await resolveAudioMetadata(naat);
+    if (!metadata) {
+      showErrorToast("Audio is unavailable for this naat.");
+      return;
+    }
+    showQueueFeedback(await addToQueue(metadata), "queue");
+  };
+
+  const playRelated = async (naat: Naat) => {
+    try {
+      const metadata = await resolveAudioMetadata(naat);
+      if (!metadata) {
+        showErrorToast("Audio is unavailable for this naat.");
+        return;
+      }
+
+      closeRelated();
+      await loadAndPlay(metadata);
+    } catch (error) {
+      console.error("Failed to play related audio:", error);
+      showErrorToast("Unable to play this audio right now.");
+    }
+  };
 
   useEffect(() => {
     const checkDownloadStatus = async () => {
@@ -136,6 +287,55 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
     setHasExportedAB(false);
   }, [currentAudio]);
 
+  useEffect(() => {
+    setVoicePreset(null);
+    setIsTransformingVoice(false);
+    setVoiceTransformProgress(0);
+  }, [currentAudio?.naatId]);
+
+  useEffect(() => {
+    const audio = currentAudio;
+    const audioId = audio?.voiceSourceAudioId ?? audio?.audioId;
+    if (!audio || !audioId || audio.isLocalFile) return;
+    let stopWatching: (() => void) | undefined;
+    let cancelled = false;
+
+    const resumePendingJob = async () => {
+      const pending = await getPendingVoiceTransform(audioId);
+      if (!pending || cancelled) return;
+      setIsTransformingVoice(true);
+      setVoicePreset(pending.voicePreset);
+      stopWatching = watchVoiceTransform(pending.jobId, async (job) => {
+        if (job.status === "done" && job.outputAudioId) {
+          await clearPendingVoiceTransform(pending.key);
+          invalidateReadyVoiceAudioIds();
+          setIsTransformingVoice(false);
+          if (cancelled) return;
+          await loadAndPlay({
+            ...audio,
+            audioId: job.outputAudioId,
+            voiceSourceAudioId: audioId,
+            audioUrl: getVoiceUrl(job.outputAudioId),
+            isLocalFile: false,
+          });
+          showSuccessToast(
+            `${getVoicePresetLabel(pending.voicePreset)} tone is ready`,
+          );
+        } else if (job.status === "failed") {
+          await clearPendingVoiceTransform(pending.key);
+          setIsTransformingVoice(false);
+          if (!cancelled)
+            showErrorToast(job.error || "Voice transformation failed");
+        }
+      });
+    };
+    void resumePendingJob();
+    return () => {
+      cancelled = true;
+      stopWatching?.();
+    };
+  }, [currentAudio?.audioId, voiceTransformRefresh]);
+
   const handleDownload = async () => {
     if (!currentAudio?.audioId || currentAudio.isLocalFile || isDownloaded) {
       return;
@@ -153,6 +353,7 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
         Math.floor(duration / 1000),
         currentAudio.channelName || "Unknown Channel",
         currentAudio.views || 0,
+        currentAudio.naatId,
         (progress) => {
           setDownloadProgress(progress.progress);
         },
@@ -171,42 +372,144 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
   };
 
   const handleVoiceTransform = async (preset: VoicePreset) => {
-    if (!currentAudio?.audioId || currentAudio.isLocalFile || isTransformingVoice) return;
+    const audio = currentAudio;
+    const sourceAudioId = audio?.voiceSourceAudioId ?? audio?.audioId;
+    if (!audio || !sourceAudioId || audio.isLocalFile) return;
+    if (isTransformingVoice) {
+      showInfoToast("Please wait for the current transformation to finish.");
+      return;
+    }
 
     try {
-      setIsTransformingVoice(true);
-      setVoiceTransformProgress(0);
-      setVoicePreset(preset);
       setShowOptionsMenu(false);
-      const transformed = isNativeVoiceTransformAvailable()
-        ? {
-            audioId: currentAudio.audioId,
-            audioUrl: await transformVoiceUrlOnDevice(
-              currentAudio.audioId,
-              currentAudio.audioUrl,
-              preset,
-              setVoiceTransformProgress,
-            ),
-            isLocalFile: true,
-          }
-        : {
-            ...(await transformVoice(currentAudio.audioId, preset)),
-            isLocalFile: false,
-          };
-      await loadAndPlay({
-        ...currentAudio,
-        audioId: transformed.audioId,
-        audioUrl: transformed.audioUrl,
-        isLocalFile: transformed.isLocalFile,
-      });
-      showSuccessToast("Voice tone applied");
+      await AsyncStorage.setItem(
+        voicePresetPreferenceKey(audio.naatId ?? sourceAudioId),
+        preset,
+      );
+
+      const { getExistingVoiceTransform } =
+        await import("@/services/voiceTransform");
+      const existing = await getExistingVoiceTransform(sourceAudioId, preset);
+      if (existing) {
+        setVoicePreset(preset);
+        await loadAndPlay({
+          ...audio,
+          audioId: existing.audioId,
+          voiceSourceAudioId: sourceAudioId,
+          audioUrl: existing.audioUrl,
+          isLocalFile: false,
+        });
+        showSuccessToast(`${getVoicePresetLabel(preset)} tone is ready`);
+        return;
+      }
+
+      setIsTransformingVoice(true);
+      setVoicePreset(preset);
+      await startVoiceTransform(sourceAudioId, preset);
+      setVoiceTransformRefresh((value) => value + 1);
+      showInfoToast("Voice conversion started in the background.");
     } catch (error) {
-      console.error("Voice transformation failed:", error);
-      showErrorToast(error instanceof Error ? error.message : "Voice transformation failed");
-    } finally {
       setIsTransformingVoice(false);
-      setVoiceTransformProgress(0);
+      console.error("Voice transformation failed:", error);
+      showErrorToast(
+        error instanceof Error ? error.message : "Voice transformation failed",
+      );
     }
+  };
+
+  const handleVoiceTransformRef = useRef(handleVoiceTransform);
+  handleVoiceTransformRef.current = handleVoiceTransform;
+  const autoAppliedVoiceTrackRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const audio = currentAudio;
+    const audioId = audio?.audioId;
+    const trackKey = audio?.naatId ?? audioId;
+    if (
+      !audio ||
+      !audioId ||
+      !trackKey ||
+      audio.isLocalFile ||
+      audio.voiceSourceAudioId ||
+      autoAppliedVoiceTrackRef.current === trackKey
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    const applySavedVoicePreset = async () => {
+      const savedPreset = await AsyncStorage.getItem(
+        voicePresetPreferenceKey(trackKey),
+      );
+      if (cancelled) return;
+
+      if (!VOICE_PRESETS.includes(savedPreset as VoicePreset)) {
+        autoAppliedVoiceTrackRef.current = trackKey;
+        return;
+      }
+
+      autoAppliedVoiceTrackRef.current = trackKey;
+      const { getExistingVoiceTransform } =
+        await import("@/services/voiceTransform");
+      const existing = await getExistingVoiceTransform(
+        audioId,
+        savedPreset as VoicePreset,
+      );
+      if (cancelled) return;
+
+      if (existing) {
+        setVoicePreset(savedPreset as VoicePreset);
+        await loadAndPlay({
+          ...audio,
+          audioId: existing.audioId,
+          voiceSourceAudioId: audioId,
+          audioUrl: existing.audioUrl,
+          isLocalFile: false,
+        });
+        return;
+      }
+
+      void handleVoiceTransformRef.current(savedPreset as VoicePreset);
+    };
+
+    void applySavedVoicePreset().catch((error) => {
+      autoAppliedVoiceTrackRef.current = trackKey;
+      console.error("Failed to restore voice tone preference:", error);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentAudio]);
+
+  const handlePlayOriginal = async () => {
+    const audio = currentAudio;
+    const sourceAudioId = audio?.voiceSourceAudioId;
+    if (!audio || !sourceAudioId) return;
+
+    setVoicePreset(null);
+    await AsyncStorage.removeItem(
+      voicePresetPreferenceKey(audio.naatId ?? sourceAudioId),
+    );
+    await loadAndPlay({
+      ...audio,
+      audioId: sourceAudioId,
+      audioUrl: getVoiceUrl(sourceAudioId),
+      voiceSourceAudioId: undefined,
+    });
+  };
+
+  const handleVoicePresetPress = (preset: VoicePreset) => {
+    if (isTransformingVoice) {
+      showInfoToast("Please wait for the current transformation to finish.");
+      return;
+    }
+
+    if (currentAudio?.voiceSourceAudioId && voicePreset === preset) {
+      void handlePlayOriginal();
+      return;
+    }
+
+    void handleVoiceTransform(preset);
   };
 
   const handleDeleteDownload = () => {
@@ -301,6 +604,7 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
         currentAudio.audioId,
         abRepeatPointA,
         abRepeatPointB,
+        currentAudio.naatId,
       );
       setHasExportedAB(true);
       showSuccessToast("A/B audio saved to Downloads");
@@ -316,6 +620,24 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
 
   const bothPointsSet = abRepeatPointA !== null && abRepeatPointB !== null;
 
+  const favoriteButton =
+    naatId && onFavoritePress ? (
+      <TouchableOpacity
+        onPress={onFavoritePress}
+        style={styles.headerButton}
+        accessibilityRole="button"
+        accessibilityLabel={
+          isFavorite ? "Remove from favorites" : "Add to favorites"
+        }
+      >
+        <Ionicons
+          name={isFavorite ? "heart" : "heart-outline"}
+          size={22}
+          color={isFavorite ? colors.accent.error : colors.text.secondary}
+        />
+      </TouchableOpacity>
+    ) : null;
+
   if (!currentAudio) return null;
 
   const canDownload = currentAudio.audioId && !currentAudio.isLocalFile;
@@ -328,7 +650,253 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
         backgroundColor={colors.background.primary}
       />
 
-      <View style={[styles.container, { backgroundColor: colors.background.primary }]}>
+      <Modal
+        visible={showRelated}
+        transparent
+        animationType="slide"
+        onRequestClose={closeRelated}
+      >
+        <View style={styles.queueOverlay}>
+          <View
+            style={[
+              styles.relatedSheet,
+              { backgroundColor: colors.background.secondary },
+            ]}
+          >
+            <View style={styles.relatedSheetHandle} />
+            <SafeAreaView edges={["bottom"]} style={styles.relatedSheetContent}>
+              <View style={styles.relatedSheetHeader}>
+                <Text
+                  style={[
+                    styles.relatedSheetTitle,
+                    { color: colors.text.primary },
+                  ]}
+                >
+                  Related naats
+                </Text>
+                <TouchableOpacity
+                  onPress={closeRelated}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close related naats"
+                  style={styles.sheetCloseButton}
+                >
+                  <Ionicons
+                    name="close"
+                    size={24}
+                    color={colors.text.secondary}
+                  />
+                </TouchableOpacity>
+              </View>
+
+              {relatedLoading ? (
+                <ActivityIndicator
+                  style={styles.relatedSheetLoader}
+                  color={colors.accent.primary}
+                />
+              ) : relatedError ? (
+                <Text
+                  style={[
+                    styles.relatedSheetMessage,
+                    { color: colors.text.secondary },
+                  ]}
+                >
+                  {relatedError}
+                </Text>
+              ) : (
+                <FlatList
+                  data={relatedNaats}
+                  style={styles.sheetList}
+                  keyExtractor={(item) => item.$id}
+                  contentContainerStyle={styles.relatedSheetList}
+                  showsVerticalScrollIndicator={false}
+                  renderItem={({ item: naat }) => (
+                    <TouchableOpacity
+                      onPress={() => void playRelated(naat)}
+                      style={styles.relatedAudioRow}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Play ${naat.title}`}
+                    >
+                      <Image
+                        source={{ uri: naat.thumbnailUrl }}
+                        style={styles.relatedAudioArtwork}
+                        contentFit="cover"
+                      />
+                      <View style={styles.relatedAudioInfo}>
+                        <Text
+                          numberOfLines={2}
+                          style={[
+                            styles.relatedAudioTitle,
+                            { color: colors.text.primary },
+                          ]}
+                        >
+                          {naat.title}
+                        </Text>
+                      </View>
+                      <KebabMenuButton
+                        onPress={(anchor) =>
+                          setRelatedMenu({ naat, anchor })
+                        }
+                        color={colors.text.secondary}
+                        backgroundColor={colors.background.tertiary}
+                        size={16}
+                      />
+                    </TouchableOpacity>
+                  )}
+                  ListEmptyComponent={
+                    <Text
+                      style={[
+                        styles.relatedSheetMessage,
+                        { color: colors.text.secondary },
+                      ]}
+                    >
+                      No related naats found.
+                    </Text>
+                  }
+                />
+              )}
+            </SafeAreaView>
+          </View>
+        </View>
+      </Modal>
+
+      <NaatCardMenu
+        visible={relatedMenu !== null}
+        anchor={relatedMenu?.anchor ?? null}
+        selectedNaat={relatedMenu?.naat ?? null}
+        savedPlaybackMode="audio"
+        onClose={() => setRelatedMenu(null)}
+        showDownload={false}
+        isFavorite={
+          relatedMenu ? isNaatFavorite(relatedMenu.naat.$id) : false
+        }
+        onToggleFavorite={() => {
+          if (relatedMenu) {
+            void toggleFavorite(relatedMenu.naat.$id);
+          }
+          setRelatedMenu(null);
+        }}
+        onPlayNext={(naat) => void queueRelatedNext(naat)}
+        onAddToQueue={(naat) => void queueRelated(naat)}
+        onAlternatePlay={() => setRelatedMenu(null)}
+      />
+
+      <Modal
+        visible={showQueue}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowQueue(false)}
+      >
+        <View style={styles.queueOverlay}>
+          <View
+            style={[
+              styles.queueSheet,
+              { backgroundColor: colors.background.secondary },
+            ]}
+          >
+            <View style={styles.queueHeader}>
+              <Text style={[styles.queueTitle, { color: colors.text.primary }]}>
+                Up next ({queue.length})
+              </Text>
+              <View style={styles.queueHeaderActions}>
+                {queue.length > 0 && (
+                  <TouchableOpacity
+                    onPress={() => void clearQueue()}
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear queue"
+                  >
+                    <Text
+                      style={[
+                        styles.clearQueueText,
+                        { color: colors.accent.error },
+                      ]}
+                    >
+                      Clear
+                    </Text>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity
+                  onPress={() => setShowQueue(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close queue"
+                >
+                  <Ionicons
+                    name="close"
+                    size={24}
+                    color={colors.text.secondary}
+                  />
+                </TouchableOpacity>
+              </View>
+            </View>
+            <FlatList
+              data={queue}
+              style={styles.sheetList}
+              keyExtractor={(item) =>
+                item.naatId ?? item.audioId ?? item.audioUrl
+              }
+              ListEmptyComponent={
+                <Text
+                  style={[
+                    styles.emptyQueueText,
+                    { color: colors.text.tertiary },
+                  ]}
+                >
+                  Nothing queued yet
+                </Text>
+              }
+              renderItem={({ item }) => (
+                <View style={styles.queueItem}>
+                  <TouchableOpacity
+                    style={styles.queueItemMain}
+                    onPress={() => {
+                      void playFromQueue(
+                        item.naatId ?? item.audioId ?? item.audioUrl,
+                      );
+                      setShowQueue(false);
+                    }}
+                  >
+                    <Image
+                      source={{ uri: item.thumbnailUrl }}
+                      style={styles.queueArtwork}
+                      contentFit="cover"
+                    />
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.queueItemTitle,
+                        { color: colors.text.primary },
+                      ]}
+                    >
+                      {item.title}
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() =>
+                      void removeFromQueue(
+                        item.naatId ?? item.audioId ?? item.audioUrl,
+                      )
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove ${item.title} from queue`}
+                  >
+                    <Ionicons
+                      name="close-circle-outline"
+                      size={22}
+                      color={colors.text.tertiary}
+                    />
+                  </TouchableOpacity>
+                </View>
+              )}
+            />
+          </View>
+        </View>
+      </Modal>
+
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: colors.background.primary },
+        ]}
+      >
         <SafeAreaView
           edges={["top", "bottom"]}
           style={{
@@ -359,26 +927,7 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
               </TouchableOpacity>
 
               <View style={styles.headerActions}>
-                {naatId && onFavoritePress && (
-                  <TouchableOpacity
-                    onPress={onFavoritePress}
-                    style={styles.headerButton}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      isFavorite ? "Remove from favorites" : "Add to favorites"
-                    }
-                  >
-                    <Ionicons
-                      name={isFavorite ? "heart" : "heart-outline"}
-                      size={22}
-                      color={
-                        isFavorite
-                          ? colors.accent.error
-                          : colors.text.secondary
-                      }
-                    />
-                  </TouchableOpacity>
-                )}
+                {favoriteButton}
                 {currentAudio.youtubeId && onSwitchToVideo && (
                   <TouchableOpacity
                     onPress={onSwitchToVideo}
@@ -427,18 +976,21 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
                 <View style={styles.headerButton} />
               )}
 
-              <TouchableOpacity
-                onPress={() => setShowOptionsMenu(!showOptionsMenu)}
-                style={styles.headerButton}
-                accessibilityRole="button"
-                accessibilityLabel="Options menu"
-              >
-                <Ionicons
-                  name="ellipsis-horizontal"
-                  size={22}
-                  color={colors.text.secondary}
-                />
-              </TouchableOpacity>
+              <View style={styles.headerActions}>
+                {favoriteButton}
+                <TouchableOpacity
+                  onPress={() => setShowOptionsMenu(!showOptionsMenu)}
+                  style={styles.headerButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Options menu"
+                >
+                  <Ionicons
+                    name="ellipsis-horizontal"
+                    size={22}
+                    color={colors.text.secondary}
+                  />
+                </TouchableOpacity>
+              </View>
             </View>
           )}
 
@@ -455,7 +1007,10 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
               <View
                 style={[
                   styles.menuContainer,
-                  { top: topInset + 52, backgroundColor: colors.background.secondary },
+                  {
+                    top: topInset + 52,
+                    backgroundColor: colors.background.secondary,
+                  },
                 ]}
               >
                 {showDownloadButton && (
@@ -472,9 +1027,14 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
                         handleDownload();
                       }
                     }}
-                    style={styles.menuItem}
+                    style={menuItemStyle}
                   >
-                    <View style={styles.menuItemIcon}>
+                    <View
+                      style={[
+                        styles.menuItemIcon,
+                        { backgroundColor: colors.background.tertiary },
+                      ]}
+                    >
                       <Ionicons
                         name={
                           isDownloaded
@@ -494,7 +1054,12 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
                       />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.menuItemText}>
+                      <Text
+                        style={[
+                          styles.menuItemText,
+                          { color: colors.text.primary },
+                        ]}
+                      >
                         {isDownloaded
                           ? "Delete Download"
                           : isDownloading
@@ -502,7 +1067,12 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
                             : "Download"}
                       </Text>
                       {isDownloading && (
-                        <Text style={styles.menuItemSubtext}>
+                        <Text
+                          style={[
+                            styles.menuItemSubtext,
+                            { color: colors.text.secondary },
+                          ]}
+                        >
                           {Math.round(downloadProgress * 100)}% complete
                         </Text>
                       )}
@@ -520,77 +1090,73 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
                       currentAudio.naatId,
                     );
                   }}
-                  style={styles.menuItem}
+                  style={menuItemStyle}
                 >
-                  <View style={styles.menuItemIcon}>
+                  <View
+                    style={[
+                      styles.menuItemIcon,
+                      { backgroundColor: colors.background.tertiary },
+                    ]}
+                  >
                     <Ionicons
                       name="arrow-redo-outline"
                       size={20}
                       color={colors.text.secondary}
                     />
                   </View>
-                  <Text style={styles.menuItemText}>Share</Text>
+                  <Text
+                    style={[
+                      styles.menuItemText,
+                      { color: colors.text.primary },
+                    ]}
+                  >
+                    Share
+                  </Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
-                  onPress={() => void handleVoiceTransform("subtle")}
-                  style={styles.menuItem}
-                  disabled={isTransformingVoice}
-                >
-                  <View style={styles.menuItemIcon}>
-                    <Ionicons
-                      name="sparkles-outline"
-                      size={20}
-                      color={colors.accent.tabActive}
-                    />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.menuItemText}>Voice tone</Text>
-                    <Text style={styles.menuItemSubtext}>
-                      {isTransformingVoice
-                        ? `Processing... ${voiceTransformProgress}%`
-                        : voicePreset
-                          ? `${voicePreset} selected`
-                          : "Make the voice subtly younger"}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-
-                <View style={styles.voicePresetRow}>
-                  {(["subtle", "younger", "high"] as VoicePreset[]).map((preset) => (
-                    <TouchableOpacity
-                      key={preset}
-                      onPress={() => void handleVoiceTransform(preset)}
+                {features.showVoiceTransform && (
+                  <TouchableOpacity
+                    onPress={() => handleVoicePresetPress("high")}
+                    style={[...menuItemStyle, { borderBottomWidth: 0 }]}
+                  >
+                    <View
                       style={[
-                        styles.voicePresetButton,
-                        voicePreset === preset && {
-                          backgroundColor: colors.accent.tabActive,
-                        },
+                        styles.menuItemIcon,
+                        { backgroundColor: colors.background.tertiary },
                       ]}
-                      disabled={isTransformingVoice}
                     >
-                      <Text
-                        style={[
-                          styles.voicePresetText,
-                          voicePreset === preset && { color: colors.text.inverse },
-                        ]}
-                      >
-                        {preset === "subtle" ? "Subtle" : preset === "younger" ? "Younger" : "High"}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
+                      <Ionicons
+                        name="sparkles-outline"
+                        size={20}
+                        color={colors.accent.tabActive}
+                      />
+                    </View>
+                    <Text
+                      style={[
+                        styles.menuItemText,
+                        { color: colors.text.primary },
+                      ]}
+                    >
+                      {isTransformingVoice
+                        ? "Teenage · Processing"
+                        : voicePreset
+                          ? "Teenage · Active"
+                          : "Teenage voice"}
+                    </Text>
+                  </TouchableOpacity>
+                )}
 
                 <TouchableOpacity
                   onPress={() => {
                     toggleRepeat();
                     setShowOptionsMenu(false);
                   }}
-                  style={styles.menuItem}
+                  style={menuItemStyle}
                 >
                   <View
                     style={[
                       styles.menuItemIcon,
+                      { backgroundColor: colors.background.tertiary },
                       isRepeatEnabled && {
                         backgroundColor: colors.accent.primary + "20",
                       },
@@ -609,6 +1175,7 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
                   <Text
                     style={[
                       styles.menuItemText,
+                      { color: colors.text.primary },
                       isRepeatEnabled && { color: colors.accent.primary },
                     ]}
                   >
@@ -621,11 +1188,12 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
                     toggleAutoplay();
                     setShowOptionsMenu(false);
                   }}
-                  style={styles.menuItem}
+                  style={menuItemStyle}
                 >
                   <View
                     style={[
                       styles.menuItemIcon,
+                      { backgroundColor: colors.background.tertiary },
                       isAutoplayEnabled && {
                         backgroundColor: colors.accent.secondary + "20",
                       },
@@ -644,6 +1212,7 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
                   <Text
                     style={[
                       styles.menuItemText,
+                      { color: colors.text.primary },
                       isAutoplayEnabled && { color: colors.accent.secondary },
                     ]}
                   >
@@ -661,6 +1230,7 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
                   <View
                     style={[
                       styles.menuItemIcon,
+                      { backgroundColor: colors.background.tertiary },
                       isABRepeatMode && {
                         backgroundColor: colors.accent.primary + "20",
                       },
@@ -680,13 +1250,21 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
                     <Text
                       style={[
                         styles.menuItemText,
+                        { color: colors.text.primary },
                         isABRepeatMode && { color: colors.accent.primary },
                       ]}
                     >
                       A/B Repeat
                     </Text>
                     {bothPointsSet && (
-                      <Text style={styles.menuItemSubtext}>Loop active</Text>
+                      <Text
+                        style={[
+                          styles.menuItemSubtext,
+                          { color: colors.text.secondary },
+                        ]}
+                      >
+                        Loop active
+                      </Text>
                     )}
                   </View>
                 </TouchableOpacity>
@@ -703,7 +1281,12 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
                 accessibilityRole="button"
                 accessibilityLabel="Close delete confirmation"
               />
-              <View style={[styles.confirmationCard, { backgroundColor: colors.background.secondary }]}>
+              <View
+                style={[
+                  styles.confirmationCard,
+                  { backgroundColor: colors.background.secondary },
+                ]}
+              >
                 <Text style={styles.confirmationTitle}>Delete Download?</Text>
                 <Text style={styles.confirmationMessage}>
                   Are you sure you want to delete this downloaded audio?
@@ -711,7 +1294,10 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
                 <View style={styles.confirmationActions}>
                   <TouchableOpacity
                     onPress={() => setShowDeleteConfirmation(false)}
-                    style={[styles.confirmationCancelButton, { backgroundColor: colors.background.tertiary }]}
+                    style={[
+                      styles.confirmationCancelButton,
+                      { backgroundColor: colors.background.tertiary },
+                    ]}
                     accessibilityRole="button"
                   >
                     <Text style={styles.confirmationCancelText}>Cancel</Text>
@@ -739,9 +1325,19 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
             </View>
           ) : (
             <View style={styles.content}>
-              <View style={styles.artworkArea}>
+              <View
+                style={[
+                  styles.artworkArea,
+                  isDesktopWeb && styles.artworkAreaDesktopWeb,
+                ]}
+              >
                 <View style={styles.artworkContainer}>
-                  <View style={styles.artworkShadow}>
+                  <View
+                    style={[
+                      styles.artworkShadow,
+                      isDesktopWeb && styles.artworkShadowDesktopWeb,
+                    ]}
+                  >
                     <Image
                       source={{ uri: currentAudio.thumbnailUrl }}
                       style={styles.artwork}
@@ -752,15 +1348,102 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
                   </View>
                 </View>
 
-                <View style={styles.infoSection}>
-                  <Text numberOfLines={2} style={styles.title}>
+                <View
+                  style={[
+                    styles.infoSection,
+                    isDesktopWeb && styles.infoSectionDesktopWeb,
+                  ]}
+                >
+                  <Text
+                    numberOfLines={2}
+                    style={[
+                      styles.title,
+                      { color: colors.text.primary },
+                      isDesktopWeb && styles.titleDesktopWeb,
+                    ]}
+                  >
                     {currentAudio.title}
                   </Text>
+                  {currentAudio.voiceSourceAudioId &&
+                    voicePreset &&
+                    !isDesktopWeb && (
+                      <View
+                        style={[
+                          styles.voiceVariantIndicator,
+                          isDesktopWeb &&
+                            styles.voiceVariantIndicatorDesktopWeb,
+                        ]}
+                      >
+                        <Text style={styles.voiceVariantLabel}>
+                          {getVoicePresetLabel(voicePreset)} tone
+                        </Text>
+                        <TouchableOpacity
+                          onPress={() => void handlePlayOriginal()}
+                          accessibilityRole="button"
+                          accessibilityLabel="Play original audio"
+                          activeOpacity={0.7}
+                          style={styles.originalButton}
+                        >
+                          <Text style={styles.originalButtonText}>
+                            Original
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
                 </View>
               </View>
 
               <View style={styles.controlsArea}>
-                <View style={styles.progressSection}>
+                <View style={styles.playerSecondaryActions}>
+                  <TouchableOpacity
+                    onPress={() => setShowRelated(true)}
+                    style={styles.queueButton}
+                    accessibilityRole="button"
+                    accessibilityLabel="Show related naats"
+                  >
+                    <Ionicons
+                      name="sparkles-outline"
+                      size={18}
+                      color={colors.text.secondary}
+                    />
+                    <Text
+                      style={[
+                        styles.queueButtonText,
+                        { color: colors.text.secondary },
+                      ]}
+                    >
+                      Related
+                    </Text>
+                  </TouchableOpacity>
+                  {queue.length > 0 && (
+                    <TouchableOpacity
+                      onPress={() => setShowQueue(true)}
+                      style={styles.queueButton}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Show queue, ${queue.length} tracks`}
+                    >
+                      <Ionicons
+                        name="list-outline"
+                        size={18}
+                        color={colors.text.secondary}
+                      />
+                      <Text
+                        style={[
+                          styles.queueButtonText,
+                          { color: colors.text.secondary },
+                        ]}
+                      >
+                        Up next · {queue.length}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+                <View
+                  style={[
+                    styles.progressSection,
+                    isDesktopWeb && styles.progressSectionDesktopWeb,
+                  ]}
+                >
                   <Slider
                     style={styles.slider}
                     minimumValue={0}
@@ -806,6 +1489,32 @@ const FullPlayerModal: React.FC<FullPlayerModalProps> = ({
                 </View>
 
                 <View style={styles.transportControls}>
+                  {isDesktopWeb &&
+                    currentAudio.voiceSourceAudioId &&
+                    voicePreset && (
+                      <View
+                        style={[
+                          styles.voiceVariantIndicator,
+                          styles.voiceVariantIndicatorDesktopWeb,
+                          styles.voiceVariantIndicatorTransport,
+                        ]}
+                      >
+                        <Text style={styles.voiceVariantLabel}>
+                          {getVoicePresetLabel(voicePreset)} tone
+                        </Text>
+                        <TouchableOpacity
+                          onPress={() => void handlePlayOriginal()}
+                          accessibilityRole="button"
+                          accessibilityLabel="Play original audio"
+                          activeOpacity={0.7}
+                          style={styles.originalButton}
+                        >
+                          <Text style={styles.originalButtonText}>
+                            Original
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
                   <TouchableOpacity
                     onPress={seekBackward}
                     style={styles.transportButton}
@@ -1022,13 +1731,14 @@ const styles = StyleSheet.create({
   },
   headerDesktopWeb: {
     position: "absolute",
-    left: 0,
-    right: 0,
+    left: "18%",
+    right: "10%",
     zIndex: 10,
     justifyContent: "space-between",
+    paddingHorizontal: 0,
   },
   headerDesktopWebPosition: {
-    top: 0,
+    top: 20,
   },
   headerActions: {
     flexDirection: "row",
@@ -1118,7 +1828,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border.secondary,
+    borderBottomColor: colors.border.menuDivider,
   },
   menuItemLast: {
     flexDirection: "row",
@@ -1126,23 +1836,50 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  voicePresetRow: {
-    flexDirection: "row",
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-  },
-  voicePresetButton: {
-    flex: 1,
-    alignItems: "center",
-    borderRadius: 8,
-    paddingVertical: 8,
+  voiceProgressTrack: {
+    height: 4,
+    overflow: "hidden",
+    borderRadius: 2,
+    marginTop: 6,
     backgroundColor: colors.background.tertiary,
   },
-  voicePresetText: {
-    color: colors.text.secondary,
-    fontSize: 11,
+  voiceProgressFill: {
+    height: "100%",
+    borderRadius: 2,
+    backgroundColor: colors.accent.tabActive,
+  },
+  voiceTransformBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginHorizontal: 20,
+    marginBottom: 16,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: colors.background.secondary,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border.secondary,
+  },
+  voiceTransformBannerIcon: {
+    alignItems: "center",
+    justifyContent: "center",
+    width: 32,
+    height: 32,
+    marginRight: 10,
+    borderRadius: 16,
+    backgroundColor: colors.background.elevated,
+  },
+  voiceTransformBannerContent: {
+    flex: 1,
+  },
+  voiceTransformBannerTitle: {
+    color: colors.text.primary,
+    fontSize: 13,
     fontWeight: "600",
+  },
+  voiceTransformBannerSubtext: {
+    marginTop: 2,
+    color: colors.text.tertiary,
+    fontSize: 11,
   },
   menuItemIcon: {
     alignItems: "center",
@@ -1182,6 +1919,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+  artworkAreaDesktopWeb: {
+    justifyContent: "flex-start",
+    marginTop: -52,
+    paddingTop: 12,
+  },
   artworkContainer: {
     width: "100%",
     alignItems: "center",
@@ -1192,6 +1934,9 @@ const styles = StyleSheet.create({
     width: "88%",
     aspectRatio: 16 / 9,
     ...shadows.lg,
+  },
+  artworkShadowDesktopWeb: {
+    width: "60%",
   },
   artwork: {
     width: "100%",
@@ -1204,6 +1949,13 @@ const styles = StyleSheet.create({
     marginTop: 24,
     paddingHorizontal: 8,
   },
+  infoSectionDesktopWeb: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  titleDesktopWeb: {
+    flex: 1,
+  },
   title: {
     fontSize: 20,
     fontWeight: "700",
@@ -1212,13 +1964,59 @@ const styles = StyleSheet.create({
     lineHeight: 26,
     letterSpacing: -0.3,
   },
+  voiceVariantIndicator: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 10,
+  },
+  voiceVariantIndicatorDesktopWeb: {
+    flexDirection: "row",
+    marginTop: 0,
+    marginLeft: 16,
+  },
+  voiceVariantIndicatorTransport: {
+    position: "absolute",
+    right: "25%",
+    top: 0,
+    bottom: 0,
+    marginLeft: 0,
+    justifyContent: "center",
+  },
+  voiceVariantLabel: {
+    color: colors.accent.tabActive,
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  originalButton: {
+    borderColor: colors.accent.tabActive,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  originalButtonText: {
+    color: colors.accent.tabActive,
+    fontSize: 12,
+    fontWeight: "600",
+  },
 
   progressSection: {
     width: "100%",
     marginBottom: 4,
   },
+  progressSectionDesktopWeb: {
+    width: "60%",
+    alignSelf: "center",
+  },
   controlsArea: {
     paddingBottom: 8,
+  },
+  playerSecondaryActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 20,
   },
   volumeControl: {
     flexDirection: "row",
@@ -1234,8 +2032,8 @@ const styles = StyleSheet.create({
   desktopVolumeControl: {
     position: "absolute",
     top: 0,
-    right: 8,
-    bottom: 0,
+    right: "18%",
+    bottom: 20,
     alignItems: "center",
     justifyContent: "center",
     gap: 12,
@@ -1281,6 +2079,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent.error,
   },
   transportControls: {
+    position: "relative",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -1336,6 +2135,151 @@ const styles = StyleSheet.create({
     color: colors.background.primary,
     fontSize: 14,
     fontWeight: "700",
+  },
+  queueOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(0, 0, 0, 0.55)",
+  },
+  queueSheet: {
+    height: "75%",
+    maxHeight: "75%",
+    minHeight: 220,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+  },
+  queueHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  queueHeaderActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 18,
+  },
+  queueTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  clearQueueText: {
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  emptyQueueText: {
+    paddingVertical: 36,
+    textAlign: "center",
+  },
+  queueItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 8,
+  },
+  queueItemMain: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  queueArtwork: {
+    width: 48,
+    height: 32,
+    borderRadius: 5,
+    backgroundColor: colors.background.tertiary,
+  },
+  queueItemTitle: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  sheetList: {
+    flex: 1,
+  },
+  queueButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 8,
+  },
+  queueButtonText: {
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  relatedSheetContent: {
+    flex: 1,
+  },
+  relatedSheet: {
+    height: "65%",
+    maxHeight: "65%",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingTop: 8,
+  },
+  relatedSheetHandle: {
+    alignSelf: "center",
+    width: 40,
+    height: 4,
+    marginBottom: 4,
+    borderRadius: 2,
+    backgroundColor: colors.text.tertiary,
+  },
+  relatedSheetHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border.secondary,
+  },
+  relatedSheetTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  sheetCloseButton: {
+    alignItems: "center",
+    justifyContent: "center",
+    minWidth: 44,
+    minHeight: 44,
+  },
+  relatedSheetList: {
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+  },
+  relatedSheetLoader: {
+    marginTop: 32,
+  },
+  relatedSheetMessage: {
+    padding: 24,
+    textAlign: "center",
+    fontSize: 14,
+  },
+  relatedAudioRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 8,
+  },
+  relatedAudioArtwork: {
+    width: 72,
+    height: 48,
+    borderRadius: 6,
+    backgroundColor: colors.background.tertiary,
+  },
+  relatedAudioInfo: {
+    flex: 1,
+  },
+  relatedAudioTitle: {
+    fontSize: 14,
+    fontWeight: "600",
+    lineHeight: 19,
+  },
+  relatedAudioMeta: {
+    marginTop: 3,
+    fontSize: 11,
   },
 });
 

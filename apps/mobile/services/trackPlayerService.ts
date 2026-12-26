@@ -9,6 +9,8 @@ import TrackPlayer, {
   Event,
 } from "@weights-ai/react-native-track-player";
 
+import { STATUS_BAR_ICON } from "@/brands/assets";
+
 const SEEK_INTERVAL = 10; // seconds
 
 export async function PlaybackService() {
@@ -34,11 +36,11 @@ export async function PlaybackService() {
   });
 
   TrackPlayer.addEventListener(Event.RemoteNext, () => {
-    // Handle next track if needed
+    void TrackPlayer.skipToNext().then(() => TrackPlayer.play());
   });
 
   TrackPlayer.addEventListener(Event.RemotePrevious, () => {
-    // Handle previous track if needed
+    void TrackPlayer.skipToPrevious().then(() => TrackPlayer.play());
   });
 
   // Jump forward handler
@@ -70,12 +72,24 @@ export async function setupPlayer() {
 
     await TrackPlayer.updateOptions({
       // Only include capabilities you actually want
-      capabilities: [Capability.Play, Capability.Pause],
-      notificationCapabilities: [Capability.Play, Capability.Pause],
-      compactCapabilities: [Capability.Play, Capability.Pause],
+      capabilities: [
+        Capability.Play,
+        Capability.Pause,
+        Capability.SkipToNext,
+        Capability.SkipToPrevious,
+      ],
+      notificationCapabilities: [
+        Capability.Play,
+        Capability.Pause,
+        Capability.SkipToNext,
+        Capability.SkipToPrevious,
+      ],
+      compactCapabilities: [Capability.Play, Capability.Pause, Capability.SkipToNext],
       android: {
         appKilledPlaybackBehavior: AppKilledPlaybackBehavior.PausePlayback,
       },
+      // Use app's custom notification/status bar icon
+      icon: STATUS_BAR_ICON,
     });
 
     console.log("[TrackPlayer] Setup complete");
@@ -97,6 +111,7 @@ export async function updateNotificationCapabilities(isLiveMode: boolean) {
         capabilities: [Capability.Play, Capability.Pause],
         notificationCapabilities: [Capability.Play, Capability.Pause],
         compactCapabilities: [Capability.Play, Capability.Pause],
+        icon: STATUS_BAR_ICON,
       });
       console.log("[TrackPlayer] Updated to live mode capabilities");
     } else {
@@ -107,16 +122,21 @@ export async function updateNotificationCapabilities(isLiveMode: boolean) {
           Capability.Pause,
           Capability.JumpForward,
           Capability.JumpBackward,
+          Capability.SkipToNext,
+          Capability.SkipToPrevious,
         ],
         notificationCapabilities: [
           Capability.Play,
           Capability.Pause,
           Capability.JumpForward,
           Capability.JumpBackward,
+          Capability.SkipToNext,
+          Capability.SkipToPrevious,
         ],
         compactCapabilities: [Capability.Play, Capability.Pause],
         forwardJumpInterval: SEEK_INTERVAL,
         backwardJumpInterval: SEEK_INTERVAL,
+        icon: STATUS_BAR_ICON,
       });
       console.log(
         "[TrackPlayer] Updated to normal mode capabilities with seek",

@@ -4,7 +4,6 @@ import { LayoutModeHint } from "@/components/LayoutModeHint";
 import NaatCard from "@/components/NaatCard";
 import NaatCardMenu from "@/components/NaatCardMenu";
 import { SearchFilterBar } from "@/components/SearchFilterBar";
-import { SearchSuggestions } from "@/components/SearchSuggestions";
 import UnifiedFilterBar from "@/components/UnifiedFilterBar";
 import { colors } from "@/constants/theme";
 import { useHeaderVisibility } from "@/contexts/HeaderVisibilityContext.animated";
@@ -14,7 +13,6 @@ import { useDownloadManager } from "@/hooks/useDownloadManager";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useHomeFilters } from "@/hooks/useHomeFilters";
 import { useNaatPlayback } from "@/hooks/useNaatPlayback";
-import { useSearchSuggestions } from "@/hooks/useSearchSuggestions";
 import { useResponsiveColumns } from "@/hooks/useResponsiveColumns";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
 import { triggerReviewCheck } from "@/hooks/useReviewPrompt";
@@ -62,10 +60,6 @@ export default function HomeScreen() {
     isSearchActive,
     deactivateSearch,
     searchInput,
-    setSearchInput,
-    activeSearchQuery,
-    setActiveSearchQuery,
-    submitSearch,
   } = useSearchContext();
   const { handleScroll: handleTabBarScroll } = useTabBarVisibility();
   const { handleScroll: handleHeaderScroll, showHeader } =
@@ -73,24 +67,15 @@ export default function HomeScreen() {
 
   // Custom hooks
   const filters = useHomeFilters();
-  const { setQuery, resetSearchFilters, loadMore, isShowingSearchResults, removeNaat } =
+  const { setQuery, resetSearchFilters, loadMore, isShowingSearchResults, removeNaat, updateNaat } =
     filters;
   const { downloadStates, handleDownload } = useDownloadManager(
     filters.displayData,
   );
   const { isFavorite, toggleFavorite } = useFavorites();
-  const { handleNaatPress, playAsAudio, playAsVideo, playSharedNaatById } = useNaatPlayback(
+  const { handleNaatPress, playAsAudio, playAsVideo, playSharedNaatById, playNext, addToQueue } = useNaatPlayback(
     filters.displayData,
   );
-
-  // Search suggestions
-  const { suggestions, updateSuggestions, addToHistory } = useSearchSuggestions(
-    {
-      maxSuggestions: 10,
-    },
-  );
-
-  const showSuggestionsOverlay = isSearchActive && !activeSearchQuery;
 
   // Layout mode hint — show once per install
   useEffect(() => {
@@ -119,32 +104,12 @@ export default function HomeScreen() {
   // --- Search orchestration effects ---
 
   useEffect(() => {
-    if (isSearchActive) updateSuggestions();
-  }, [searchInput, isSearchActive, updateSuggestions]);
-
-  useEffect(() => {
-    if (activeSearchQuery && searchInput !== activeSearchQuery) {
-      setActiveSearchQuery("");
-    }
-  }, [searchInput, activeSearchQuery, setActiveSearchQuery]);
-
-  useEffect(() => {
-    if (activeSearchQuery) {
-      setQuery(activeSearchQuery);
-      addToHistory(activeSearchQuery);
-    } else {
-      setQuery("");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSearchQuery]);
-
-  useEffect(() => {
     if (!isSearchActive) {
       resetSearchFilters();
-      setQuery("");
     }
+    setQuery(searchInput);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isSearchActive]);
+  }, [isSearchActive, searchInput]);
 
   useEffect(() => {
     if (isSearchActive) showHeader();
@@ -170,9 +135,19 @@ export default function HomeScreen() {
   );
 
   useEffect(() => {
+    if (filters.teenageOnly && !filters.teenageReadyLoaded) return;
     loadMore();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters.selectedFilter, filters.selectedChannelId, filters.pureOnly]);
+  }, [
+    filters.selectedFilter,
+    filters.selectedChannelId,
+    filters.pureOnly,
+    filters.teenageOnly,
+    filters.teenageReadyLoaded,
+    // When the ready set is refreshed, `useNaats` resets its offset and list,
+    // so the reload has to be kicked off again with the new set.
+    filters.teenageReadyAudioIds,
+  ]);
 
   useEffect(() => {
     const autoPlayNaatId =
@@ -207,7 +182,16 @@ export default function HomeScreen() {
   // --- Handlers ---
 
   const handleRefresh = async () => {
-    await Promise.all([filters.refresh(), filters.refreshChannels()]);
+    const readyRefresh =
+      filters.teenageOnly || filters.searchTeenageOnly
+        ? filters.refreshTeenageReady()
+        : Promise.resolve();
+
+    await Promise.all([
+      filters.refresh(),
+      filters.refreshChannels(),
+      readyRefresh,
+    ]);
   };
 
   const handleScroll = (event: any) => {
@@ -368,6 +352,14 @@ export default function HomeScreen() {
       );
     }
     if (filters.isShowingSearchResults && filters.displayData.length === 0) {
+      if (filters.searchTeenageOnly) {
+        return (
+          <EmptyState
+            message="No matching naats have a teenage voice ready yet. Turn off the Teenage filter to search everything."
+            iconName="mic-off-outline"
+          />
+        );
+      }
       return (
         <EmptyState
           message="No naats found matching your search."
@@ -376,6 +368,15 @@ export default function HomeScreen() {
       );
     }
     if (filters.displayData.length === 0) {
+      if (filters.teenageOnly) {
+        return (
+          <EmptyState
+            message="No naats have a teenage voice ready yet. Turn off the Teenage filter to see everything."
+            iconName="mic-off-outline"
+          />
+        );
+      }
+
       return (
         <EmptyState
           message="No naats available yet. Check back soon!"
@@ -433,6 +434,8 @@ export default function HomeScreen() {
                     onDurationChange={filters.setSearchDuration}
                     pureOnly={filters.searchPureOnly}
                     onPureOnlyChange={filters.setSearchPureOnly}
+                    teenageOnly={filters.searchTeenageOnly}
+                    onTeenageOnlyChange={filters.setSearchTeenageOnly}
                   />
                   <View style={{ height: 12 }} />
                 </>
@@ -449,6 +452,10 @@ export default function HomeScreen() {
                     onDurationChange={filters.setSelectedDuration}
                     pureOnly={filters.pureOnly}
                     onPureOnlyChange={filters.setPureOnly}
+                    teenageOnly={filters.teenageOnly}
+                    onTeenageOnlyChange={filters.setTeenageOnly}
+                    audioOnly={filters.audioOnly}
+                    onAudioOnlyChange={filters.setAudioOnly}
                     externalOpen={filters.showFilterModal}
                     onExternalClose={() => filters.setShowFilterModal(false)}
                     hideChips={!filters.hasActiveHomeFilters}
@@ -496,37 +503,7 @@ export default function HomeScreen() {
         <LayoutModeHint onDismiss={dismissLayoutHint} />
       )}
 
-      {showSuggestionsOverlay && (
-        <View
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            paddingTop: isDesktopWeb ? 72 : 100,
-            backgroundColor: colors.background.primary,
-            zIndex: 40,
-          }}
-        >
-          <LinearGradient
-            pointerEvents="none"
-             colors={colors.overlay.suggestionGradient}
-            locations={[0, 0.16, 1]}
-            style={StyleSheet.absoluteFill}
-          />
-          <SearchSuggestions
-            suggestions={suggestions}
-            onSuggestionPress={(s) => {
-              setSearchInput(s.text);
-              submitSearch(s.text);
-            }}
-            onSuggestionInsert={(s) => setSearchInput(s.text)}
-          />
-        </View>
-      )}
-
-      {!isSearchActive && !showSuggestionsOverlay && (
+      {!isSearchActive && (
         <FloatingFilterButton
           onPress={() => filters.setShowFilterModal(true)}
           hasActiveFilters={filters.hasActiveHomeFilters}
@@ -542,8 +519,14 @@ export default function HomeScreen() {
           onDownload={handleDownloadFromSheet}
           isFavorite={selectedNaat ? isFavorite(selectedNaat.$id) : false}
           onToggleFavorite={handleToggleFavorite}
-          onAlternatePlay={handleAlternatePlay}
+          onPlayNext={(naat) => void playNext(naat.$id)}
+          onAddToQueue={(naat) => void addToQueue(naat.$id)}
+        onAlternatePlay={handleAlternatePlay}
         onNotForYou={handleNotForYou}
+        onExcluded={(naatId, excluded) => {
+          if (excluded) removeNaat(naatId);
+        }}
+        onBestChanged={(naatId, best) => updateNaat(naatId, { best })}
         isDownloaded={selectedNaat ? downloadStates[selectedNaat.$id]?.isDownloaded : false}
         showDownload={true}
       />

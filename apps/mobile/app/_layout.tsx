@@ -1,5 +1,6 @@
 import { AnimatedHeader } from "@/components/AnimatedHeader";
 import { AnimatedTabBar } from "@/components/AnimatedTabBar";
+import AudioErrorPrompt from "@/components/AudioErrorPrompt";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import LiveRadioMiniPlayer from "@/components/LiveRadioMiniPlayer";
 import MiniPlayer from "@/components/MiniPlayer";
@@ -14,6 +15,7 @@ import {
 } from "@/contexts/HeaderVisibilityContext.animated";
 import { LayoutModeProvider } from "@/contexts/LayoutModeContext";
 import { ThemeProvider, useTheme } from "@/contexts/ThemeContext";
+import { features } from "@/config/features";
 import {
   LiveRadioProvider,
   useLiveRadioPlayer,
@@ -40,12 +42,12 @@ import { appwriteService } from "@/services/appwrite";
 import AppMessageBanner from "@/components/AppMessageBanner";
 import ReviewPromptModal from "@/components/ReviewPromptModal";
 import { Ionicons } from "@expo/vector-icons";
-import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import * as Sentry from "@sentry/react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Tabs, useRouter, useSegments } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { StatusBar, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSharedValue, withTiming } from "react-native-reanimated";
 import {
@@ -53,9 +55,9 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import "../global.css";
+import brand from "../config/brand";
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const brand = require("../brand.config.js");
+SplashScreen.preventAutoHideAsync();
 
 // Initialize Sentry
 Sentry.init({
@@ -67,9 +69,13 @@ Sentry.init({
 });
 
 function RootLayoutContent() {
-  useTheme();
+  const { resolvedTheme } = useTheme();
   const router = useRouter();
   const segments = useSegments();
+
+  useEffect(() => {
+    SplashScreen.hideAsync().catch(() => {});
+  }, []);
 
   // Initialize deep linking
   useDeepLinking();
@@ -104,7 +110,11 @@ function RootLayoutContent() {
   const isOnHomepage = segments[0] === "home" || segments[0] === undefined;
 
   // App update / announcement message
-  const { message: appMessage, dismiss, preview: previewMessage } = useAppMessage();
+  const {
+    message: appMessage,
+    dismiss,
+    preview: previewMessage,
+  } = useAppMessage();
 
   // Network status for offline handling
   const { isConnected } = useNetworkStatus();
@@ -165,6 +175,25 @@ function RootLayoutContent() {
 
   return (
     <>
+      <StatusBar
+        barStyle={resolvedTheme === "dark" ? "light-content" : "dark-content"}
+        backgroundColor={colors.background.primary}
+      />
+      {/* Paint the edge-to-edge status-bar inset with the active theme. */}
+      {!isOnVideoScreen && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: insets.top,
+            backgroundColor: colors.background.primary,
+            zIndex: 49,
+          }}
+        />
+      )}
       {/* Animated Header - Global across all screens except video */}
       {!isOnVideoScreen && (
         <AnimatedHeader
@@ -299,6 +328,12 @@ function RootLayoutContent() {
           }}
         />
         <Tabs.Screen
+          name="profile"
+          options={{
+            href: null,
+          }}
+        />
+        <Tabs.Screen
           name="video"
           options={{
             href: null,
@@ -361,7 +396,6 @@ function RootLayoutContent() {
           />
         )}
 
-
       {/* Connection status bar — sits below tab bar, above system nav */}
       {(!isConnected || showBackOnline) && (
         <View
@@ -397,6 +431,9 @@ function RootLayoutContent() {
       {appMessage && (
         <AppMessageBanner message={appMessage} onDismiss={dismiss} />
       )}
+
+      {/* Audio failure prompt — offers the video fallback when a stream dies */}
+      <AudioErrorPrompt />
 
       {/* In-app review prompt */}
       <ReviewPromptModal
@@ -436,9 +473,9 @@ function RootLayoutContent() {
           >
             <LinearGradient
               colors={[
-                "rgba(36, 36, 36, 0.98)",
-                "rgba(24, 24, 24, 0.98)",
-                "rgba(18, 18, 18, 0.98)",
+                colors.background.tertiary,
+                colors.background.secondary,
+                colors.background.secondary,
               ]}
               locations={[0, 0.45, 1]}
               start={{ x: 0.5, y: 0 }}
@@ -527,7 +564,10 @@ function RootLayoutContent() {
             position: "absolute",
             top: insets.top + 8,
             left: 8,
-            backgroundColor: appwriteService.getDataSource() === 'static' ? '#1b5e20' : '#e65100',
+            backgroundColor:
+              appwriteService.getDataSource() === "static"
+                ? "#1b5e20"
+                : "#e65100",
             paddingVertical: 3,
             paddingHorizontal: 8,
             borderRadius: 4,
@@ -537,7 +577,9 @@ function RootLayoutContent() {
           accessibilityLabel="Force show review prompt"
         >
           <Text style={{ color: "#fff", fontSize: 10, fontWeight: "600" }}>
-            {appwriteService.getDataSource() === 'static' ? '📄 Static' : '🗄️ DB'}
+            {appwriteService.getDataSource() === "static"
+              ? "📄 Static"
+              : "🗄️ DB"}
           </Text>
         </Pressable>
       )}
@@ -548,35 +590,33 @@ function RootLayoutContent() {
 function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <BottomSheetModalProvider>
-        <SafeAreaProvider>
-          <PlaybackModeProvider>
-            <AuthProvider>
-              <AudioProvider>
-                <LiveRadioProvider>
-                  <VideoProvider>
-                    <ErrorBoundary>
-                      <SearchProvider>
-                        <FilterModalProvider>
-                          <HeaderVisibilityProvider headerHeight={140}>
-                            <TabBarVisibilityProvider tabBarHeight={150}>
-                              <LayoutModeProvider>
-                                <ThemeProvider>
-                                  <RootLayoutContent />
-                                </ThemeProvider>
-                              </LayoutModeProvider>
-                            </TabBarVisibilityProvider>
-                          </HeaderVisibilityProvider>
-                        </FilterModalProvider>
-                      </SearchProvider>
-                    </ErrorBoundary>
-                  </VideoProvider>
-                </LiveRadioProvider>
-              </AudioProvider>
-            </AuthProvider>
-          </PlaybackModeProvider>
-        </SafeAreaProvider>
-      </BottomSheetModalProvider>
+      <SafeAreaProvider>
+        <PlaybackModeProvider>
+          <AuthProvider>
+            <AudioProvider>
+              <LiveRadioProvider>
+                <VideoProvider>
+                  <ErrorBoundary>
+                    <SearchProvider>
+                      <FilterModalProvider>
+                        <HeaderVisibilityProvider headerHeight={140}>
+                          <TabBarVisibilityProvider tabBarHeight={150}>
+                            <LayoutModeProvider>
+                              <ThemeProvider>
+                                <RootLayoutContent />
+                              </ThemeProvider>
+                            </LayoutModeProvider>
+                          </TabBarVisibilityProvider>
+                        </HeaderVisibilityProvider>
+                      </FilterModalProvider>
+                    </SearchProvider>
+                  </ErrorBoundary>
+                </VideoProvider>
+              </LiveRadioProvider>
+            </AudioProvider>
+          </AuthProvider>
+        </PlaybackModeProvider>
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

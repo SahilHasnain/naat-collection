@@ -26,6 +26,7 @@ const darkColors = {
     primary: "#3f3f3f", // Primary borders
     secondary: "#272727", // Secondary borders
     subtle: "#1f1f1f", // Subtle borders
+    menuDivider: "#292929", // Near-invisible divider for dark menus
   },
 
   // Accent colors
@@ -33,6 +34,7 @@ const darkColors = {
     primary: "#1DB954", // Spotify green for audio/music
     secondary: "#2563eb", // Blue for primary actions
     tabActive: "#F59E0B", // Warm amber for active navigation icons
+    secondaryAccent: "#F59E0B", // Secondary warm amber accent
     success: "#10b981", // Green for success states
     error: "#ef4444", // Red for errors
     warning: "#f59e0b", // Orange for warnings
@@ -50,12 +52,7 @@ const darkColors = {
     dark: "rgba(0, 0, 0, 0.8)",
     medium: "rgba(0, 0, 0, 0.5)",
     light: "rgba(0, 0, 0, 0.3)",
-    screenGradient: [
-      "rgba(0, 0, 0, 0.52)",
-      "rgba(6, 10, 20, 0.3)",
-      "rgba(0, 0, 0, 0.12)",
-      "rgba(0, 0, 0, 0.4)",
-    ],
+    screenGradient: ["transparent", "transparent", "transparent", "transparent"],
     suggestionGradient: [
       "rgba(0, 0, 0, 0.42)",
       "#0f0f0f",
@@ -82,8 +79,13 @@ const lightColors = {
     primary: "#d4d4d8",
     secondary: "#e4e4e7",
     subtle: "#f0f0f2",
+    menuDivider: "#e4e4e7",
   },
-  accent: { ...darkColors.accent, tabActive: "#B45309" },
+  accent: {
+    ...darkColors.accent,
+    tabActive: "#B45309",
+    secondaryAccent: "#B45309",
+  },
   interactive: {
     hover: "#e4e4e7",
     active: "#d4d4d8",

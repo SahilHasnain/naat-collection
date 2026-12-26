@@ -144,7 +144,26 @@
     "S4_RE8UwaiU",
     "dq6QEUVVaRI",
     "NlSbHe29aag",
-    "mgONEN7IqE8"
+    "mgONEN7IqE8",
+    "y-dMQtVAkx8",
+    "uMnt4GMx6Bg",
+    "vWDPfEOyHWU",
+    "vGbGds2usUo",
+    "X3FjiHb6ABs",
+    "QJe7u-AtaNw",
+    "LkV9ejgJ4bM",
+    "MPGvJqF6Iiw",
+    "PIQoh5IGA_A",
+    "H_2ymTjtXaQ",
+    "kGpaS0qrCMY",
+    "5aJ9znHPFQw",
+    "23xKuXjmYfQ",
+    "T1gDtdqgnn8",
+    "VtmVzhxmlo4",
+    "rlNXdMCUTEU",
+    "dhNRqwnJcDQ",
+    "ZoNPGwwe-O4",
+    "uDkm9mJ6VVM"
   ],
   "failed": [
     {
@@ -156,8 +175,18 @@
       "youtubeId": "8B05n9yB8Vo",
       "error": "The requested file could not be found.",
       "time": "2026-09-25T06:30:08.546Z"
+    },
+    {
+      "youtubeId": "Z0YqPBMB3j0",
+      "error": "fetch failed",
+      "time": "2026-10-20T06:30:06.897Z"
+    },
+    {
+      "youtubeId": "oOsQjmvoj3o",
+      "error": "fetch failed",
+      "time": "2026-12-11T06:30:39.517Z"
     }
   ],
-  "today": 1,
-  "lastDate": "2026-10-05"
+  "today": 0,
+  "lastDate": "2026-12-11"
 }

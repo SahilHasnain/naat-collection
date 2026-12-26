@@ -17,6 +17,8 @@ export interface Naat {
   cutSegments?: string; // JSON string of cut segments [{start, end}] for AI training data
   cutStatus?: string; // "processing" | "done" | "failed" | null
   cutModelVersion?: string; // model revision that produced cutSegments; null/absent = older model
+  exclude?: boolean;
+  best?: boolean;
   pendingSourceAudioId?: string;
   pendingCutSegments?: string;
   pendingCutAudio?: string;
@@ -36,7 +38,8 @@ export type DurationOption = "all" | "short" | "medium" | "long";
 export interface Channel {
   id: string; // YouTube channel ID or generated ID for playlists
   name: string; // Channel display name
-  isOfficial?: boolean; // Whether channel is official (ingest all videos)
+  minLatest?: number; // Include new videos within this many calendar months
+  minPopular?: number; // Minimum views in thousands (applies to all videos when minLatest is unset; otherwise only to videos older than minLatest)
   isOther?: boolean; // Whether channel should appear in "Other" tab
   type?: "channel" | "playlist"; // Type of source
   playlistId?: string; // YouTube playlist ID (only for type="playlist")
@@ -48,7 +51,8 @@ export interface ChannelDocument {
   channelName: string;
   naatCount?: number; // Optional: number of naats from this channel
   lastUpdated?: string; // ISO 8601 format
-  isOfficial?: boolean; // Whether channel is official (ingest all videos)
+  minLatest?: number; // Include new videos within this many calendar months
+  minPopular?: number; // Minimum views in thousands (applies to all videos when minLatest is unset; otherwise only to videos older than minLatest)
   isOther?: boolean; // Whether channel should appear in "Other" tab
   type?: "channel" | "playlist"; // Type of source (default: "channel")
   playlistId?: string; // YouTube playlist ID (only for type="playlist")
@@ -112,7 +116,11 @@ export interface IAppwriteService {
     pureOnly?: boolean,
   ): Promise<Naat[]>;
   getNaatById(id: string): Promise<Naat>;
-  searchNaats(query: string, channelId?: string | null, pureOnly?: boolean): Promise<Naat[]>;
+  searchNaats(
+    query: string,
+    channelId?: string | null,
+    pureOnly?: boolean,
+  ): Promise<Naat[]>;
   getAudioUrl(audioId?: string | null): Promise<AudioUrlResponse>;
   getChannels(): Promise<Channel[]>;
   incrementAppView(naatId: string): Promise<void>;
