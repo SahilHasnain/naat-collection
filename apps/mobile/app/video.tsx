@@ -61,7 +61,6 @@ export default function VideoScreen() {
     isFallback?: string;
   }>();
 
-  const [isLoading, setIsLoading] = React.useState(true);
   const [isFullscreen, setIsFullscreen] = React.useState(false);
   const [audioLoading, setAudioLoading] = React.useState(false);
   const systemBarsTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
@@ -70,6 +69,7 @@ export default function VideoScreen() {
   const hasStartedPlaybackRef = React.useRef(false);
   const autoplayTriggeredRef = React.useRef(false);
   const playerStateRef = React.useRef("unstarted");
+  const videoPlayingRef = React.useRef(false);
 
   // Get contexts
   const { loadAndPlay } = useAudioPlayer();
@@ -147,29 +147,32 @@ export default function VideoScreen() {
     return match && match[7].length === 11 ? match[7] : "";
   };
 
-  // Format seconds to MM:SS
-  const formatTime = (seconds: number): string => {
-    const minutes = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${minutes}:${secs.toString().padStart(2, "0")}`;
-  };
-
   const videoId = getYouTubeId(videoUrl);
   const currentNaatIsFavorite = propNaatId ? isFavorite(propNaatId) : false;
+  const initialPlayerParams = React.useMemo(
+    () => ({
+      controls: true,
+      modestbranding: true,
+      rel: false,
+      preventFullScreen: false,
+    }),
+    [],
+  );
 
   // Load video on mount, save video preference, and autoplay
   React.useEffect(() => {
     hasStartedPlaybackRef.current = false;
     autoplayTriggeredRef.current = false;
     playerStateRef.current = "unstarted";
-    setIsLoading(true);
     setVideoPosition(0);
     setVideoDuration(dbDuration);
     setContextPosition(0);
     setContextDuration(dbDuration);
     // Start playing immediately (autoplay)
+    // Every newly opened video starts playing, even if the previous video
+    // was paused.
+    videoPlayingRef.current = true;
     setVideoPlaying(true);
-
     // Load video into context
     if (title && channelName && thumbnailUrl) {
       loadVideo({
@@ -275,24 +278,7 @@ export default function VideoScreen() {
   };
 
   // Handle fullscreen changes from the embedded player.
-  const handleFullscreenChange = async (isFullscreen: boolean) => {
-    setIsFullscreen(isFullscreen);
-    await setSystemBarsVisible(!isFullscreen);
-
-    if (isWeb) {
-      return;
-    }
-
-    if (isFullscreen) {
-      await ScreenOrientation.lockAsync(
-        ScreenOrientation.OrientationLock.LANDSCAPE,
-      );
-    } else {
-      await ScreenOrientation.unlockAsync();
-    }
-  };
-
-  const setSystemBarsVisible = async (visible: boolean) => {
+  const setSystemBarsVisible = React.useCallback(async (visible: boolean) => {
     if (Platform.OS !== "android") return;
 
     try {
@@ -307,7 +293,27 @@ export default function VideoScreen() {
         error,
       );
     }
-  };
+  }, []);
+
+  const handleFullscreenChange = React.useCallback(
+    async (isFullscreen: boolean) => {
+      setIsFullscreen(isFullscreen);
+      await setSystemBarsVisible(!isFullscreen);
+
+      if (isWeb) {
+        return;
+      }
+
+      if (isFullscreen) {
+        await ScreenOrientation.lockAsync(
+          ScreenOrientation.OrientationLock.LANDSCAPE,
+        );
+      } else {
+        await ScreenOrientation.unlockAsync();
+      }
+    },
+    [isWeb, setSystemBarsVisible],
+  );
 
   // Keep the OS controls explicit in both modes. Android can otherwise retain
   // immersive navigation behavior after the fullscreen modal is dismissed.
@@ -351,13 +357,13 @@ export default function VideoScreen() {
         ScreenOrientation.unlockAsync();
       }
     };
-  }, [isFullscreen, isWeb]);
+  }, [isFullscreen, isWeb, setSystemBarsVisible]);
 
   React.useEffect(() => {
     if (!isFullscreen) {
       void setSystemBarsVisible(true);
     }
-  }, [isFullscreen]);
+  }, [isFullscreen, setSystemBarsVisible]);
 
   const openRelated = React.useCallback(
     (naat: Naat) => {
@@ -391,7 +397,7 @@ export default function VideoScreen() {
       // Clear loading state when video starts playing
       if (state === "playing") {
         hasStartedPlaybackRef.current = true;
-        setIsLoading(false);
+        videoPlayingRef.current = true;
         setVideoPlaying(true);
         setPlaying(true);
 
@@ -417,7 +423,7 @@ export default function VideoScreen() {
           }, 1000);
         }
       } else if (state === "paused") {
-        setIsLoading(false);
+        videoPlayingRef.current = false;
         setVideoPlaying(false);
         setPlaying(false);
       } else if (state === "ended") {
@@ -425,6 +431,7 @@ export default function VideoScreen() {
           return;
         }
 
+        videoPlayingRef.current = false;
         setVideoPlaying(false);
         setPlaying(false);
 
@@ -441,6 +448,7 @@ export default function VideoScreen() {
           setTimeout(async () => {
             try {
               await playerRef.current.seekTo(0, true);
+              videoPlayingRef.current = true;
               setVideoPlaying(true);
               setPlaying(true);
             } catch (error) {
@@ -466,6 +474,24 @@ export default function VideoScreen() {
       setContextDuration,
     ],
   );
+
+  const onPlayerReady = React.useCallback(() => {
+    console.log("[VideoScreen] Video ready");
+    if (dbDuration === 0 && playerRef.current) {
+      setTimeout(async () => {
+        try {
+          const duration = await playerRef.current.getDuration();
+          console.log("[VideoScreen] Video duration:", duration);
+          setVideoDuration(duration);
+          setContextDuration(duration);
+        } catch (error) {
+          console.error("[VideoScreen] Error getting duration:", error);
+        }
+      }, 500);
+    }
+  }, [dbDuration, setContextDuration]);
+
+  const onPlayerError = React.useCallback(() => {}, []);
 
   // Seek to position in video
   const seekToPosition = async (seconds: number) => {
@@ -518,7 +544,7 @@ export default function VideoScreen() {
   const visibleRelated =
     relatedTab === "same-naat"
       ? sameNaats
-      : [...sameNaats.slice(0, 2), ...related];
+      : dedupeRelatedNaats([...sameNaats.slice(0, 2), ...related]);
 
   // Update video position and advance autoplay shortly before the video ends.
   React.useEffect(() => {
@@ -619,12 +645,40 @@ export default function VideoScreen() {
         ]);
         relatedOffsets.current.popular = popular.length;
 
-        const [profile, watchTimestamps] = await Promise.all([
+        const [profile, watchTimestamps, historyIds] = await Promise.all([
           userProfileService.getProfile(),
           storageService.getWatchHistoryTimestamps(),
+          storageService.getWatchHistory(),
         ]);
 
         if (cancelled) return;
+
+        // Keep history context visible: three entries before and three after
+        // the current item when it is in history; otherwise use the three
+        // most recent history items.
+        const currentHistoryIndex = propNaatId
+          ? historyIds.indexOf(propNaatId)
+          : -1;
+        const nearbyHistoryIds =
+          currentHistoryIndex >= 0
+            ? historyIds
+                .slice(
+                  Math.max(0, currentHistoryIndex - 3),
+                  Math.min(historyIds.length, currentHistoryIndex + 4),
+                )
+                .filter((id) => id !== propNaatId)
+            : historyIds.slice(0, 3);
+        const nearbyHistory = (
+          await Promise.all(
+            nearbyHistoryIds.map(async (id) => {
+              try {
+                return await appwriteService.getNaatById(id);
+              } catch {
+                return null;
+              }
+            }),
+          )
+        ).filter((naat): naat is Naat => naat !== null);
 
         const candidates = [...searchResults.flat(), ...popular];
         const sameNaatMatches = rankSameNaats({
@@ -642,7 +696,7 @@ export default function VideoScreen() {
           limit: 12,
           excludeSameNaat: true,
         });
-        setRelated(ranked);
+        setRelated(dedupeRelatedNaats([...nearbyHistory, ...ranked]));
         setSameNaats(sameNaatMatches);
         setRelatedHasMore(popular.length > 0);
       } catch (error) {
@@ -809,14 +863,23 @@ export default function VideoScreen() {
   // desktop; on mobile it lives inside the scroll area so only the video stays.
   const videoControls = (
     <View
-      className={isDesktopWeb ? "px-6 pb-8" : "pt-3 pb-4"}
+      className={isDesktopWeb ? "px-6 pb-8" : "pt-0 pb-4"}
       style={{ backgroundColor: colors.background.primary }}
     >
       {/* Progress Bar (hidden on web: YouTube iframe provides its own controls) */}
       {!isWeb && (
-        <View className="mb-4">
+        <View className="mb-2">
           <Slider
-            style={{ width: "100%", height: 40 }}
+            style={[
+              {
+                width: "100%",
+                height: isDesktopWeb ? 40 : 36,
+              },
+              !isDesktopWeb && {
+                marginTop: -2,
+                marginBottom: -2,
+              },
+            ]}
             minimumValue={0}
             maximumValue={videoDuration}
             value={videoPosition}
@@ -826,74 +889,48 @@ export default function VideoScreen() {
             thumbTintColor={colors.accent.secondaryAccent}
           />
 
-          {/* Time Labels */}
-          <View className="flex-row items-center justify-between">
-            <Text className="text-sm" style={{ color: colors.text.secondary }}>
-              {formatTime(videoPosition)}
-            </Text>
-            <View className="flex-row items-center gap-2">
-              <Pressable
-                onPress={() => seekBy(-30)}
-                className="items-center justify-center rounded-full"
-                style={[
-                  styles.seekButton,
-                  {
-                    backgroundColor: colors.background.tertiary,
-                    borderColor: colors.border.primary,
-                  },
-                ]}
-                accessibilityLabel="Skip back 30 seconds"
-                accessibilityRole="button"
-              >
-                <MaterialIcons
-                  name="replay-30"
-                  size={25}
-                  color={colors.text.primary}
-                />
-              </Pressable>
-              <Pressable
-                onPress={() => seekBy(30)}
-                className="items-center justify-center rounded-full"
-                style={[
-                  styles.seekButton,
-                  {
-                    backgroundColor: colors.background.tertiary,
-                    borderColor: colors.border.primary,
-                  },
-                ]}
-                accessibilityLabel="Skip forward 30 seconds"
-                accessibilityRole="button"
-              >
-                <MaterialIcons
-                  name="forward-30"
-                  size={25}
-                  color={colors.text.primary}
-                />
-              </Pressable>
-            </View>
-            <Text className="text-sm" style={{ color: colors.text.secondary }}>
-              {videoDuration > 0 ? formatTime(videoDuration) : "--:--"}
-            </Text>
+          {/* Skip controls */}
+          <View className="flex-row items-center justify-center gap-2">
+            <Pressable
+              onPress={() => seekBy(-10)}
+              className="items-center justify-center rounded-full"
+              style={styles.seekButton}
+              accessibilityLabel="Skip back 10 seconds"
+              accessibilityRole="button"
+            >
+              <MaterialIcons
+                name="replay-10"
+                size={25}
+                color={colors.text.primary}
+              />
+            </Pressable>
+            <Pressable
+              onPress={() => seekBy(30)}
+              className="items-center justify-center rounded-full"
+              style={styles.seekButton}
+              accessibilityLabel="Skip forward 30 seconds"
+              accessibilityRole="button"
+            >
+              <MaterialIcons
+                name="forward-30"
+                size={25}
+                color={colors.text.primary}
+              />
+            </Pressable>
           </View>
         </View>
       )}
       {isWeb && (
         <View className="mb-4 flex-row items-center justify-center gap-2">
           <Pressable
-            onPress={() => seekBy(-30)}
+            onPress={() => seekBy(-10)}
             className="items-center justify-center rounded-full"
-            style={[
-              styles.seekButton,
-              {
-                backgroundColor: colors.background.tertiary,
-                borderColor: colors.border.primary,
-              },
-            ]}
-            accessibilityLabel="Skip back 30 seconds"
+            style={styles.seekButton}
+            accessibilityLabel="Skip back 10 seconds"
             accessibilityRole="button"
           >
             <MaterialIcons
-              name="replay-30"
+              name="replay-10"
               size={25}
               color={colors.text.primary}
             />
@@ -901,13 +938,7 @@ export default function VideoScreen() {
           <Pressable
             onPress={() => seekBy(30)}
             className="items-center justify-center rounded-full"
-            style={[
-              styles.seekButton,
-              {
-                backgroundColor: colors.background.tertiary,
-                borderColor: colors.border.primary,
-              },
-            ]}
+            style={styles.seekButton}
             accessibilityLabel="Skip forward 30 seconds"
             accessibilityRole="button"
           >
@@ -1033,56 +1064,12 @@ export default function VideoScreen() {
                   height={playerHeight}
                   videoId={videoId}
                   play={videoPlaying}
-                  onReady={() => {
-                    console.log("[VideoScreen] Video ready");
-                    setIsLoading(false);
-                    if (dbDuration === 0 && playerRef.current) {
-                      // Add a small delay to ensure video is fully loaded
-                      setTimeout(async () => {
-                        try {
-                          const duration =
-                            await playerRef.current.getDuration();
-                          console.log(
-                            "[VideoScreen] Video duration:",
-                            duration,
-                          );
-                          setVideoDuration(duration);
-                          // Update context duration
-                          setContextDuration(duration);
-                        } catch (error) {
-                          console.error(
-                            "[VideoScreen] Error getting duration:",
-                            error,
-                          );
-                        }
-                      }, 500);
-                    }
-                  }}
+                  onReady={onPlayerReady}
                   onChangeState={onStateChange}
                   onFullScreenChange={handleFullscreenChange}
-                  onError={() => {
-                    setIsLoading(false);
-                  }}
-                  webViewStyle={{ opacity: isLoading ? 0 : 1 }}
-                  initialPlayerParams={{
-                    controls: true,
-                    modestbranding: true,
-                    rel: false,
-                    preventFullScreen: false,
-                  }}
+                  onError={onPlayerError}
+                  initialPlayerParams={initialPlayerParams}
                 />
-
-                {isLoading && (
-                  <View className="absolute inset-0 items-center justify-center bg-black">
-                    <ActivityIndicator
-                      size="large"
-                      color={colors.text.primary}
-                    />
-                    <Text className="mt-3 text-sm text-neutral-400">
-                      Loading video...
-                    </Text>
-                  </View>
-                )}
               </View>
 
               {isDesktopWeb && videoControls}
@@ -1130,95 +1117,60 @@ export default function VideoScreen() {
                       size={19}
                       color={colors.text.secondary}
                     />
+                    <Text
+                      style={[
+                        styles.headerControlLabel,
+                        { color: colors.text.secondary },
+                      ]}
+                    >
+                      Search
+                    </Text>
                   </Pressable>
-                  {features.showRelatedVideos && !isRelatedHeaderCollapsed && (
-                    <View style={styles.relatedTabsInline}>
-                      {(
-                        [
-                          { key: "related", label: "Related" },
-                          {
-                            key: "same-naat",
-                            label: `Same naat${sameNaats.length ? ` (${sameNaats.length})` : ""}`,
-                          },
-                        ] as const
-                      ).map((tab) => {
-                        const isSelected = relatedTab === tab.key;
-                        return (
-                          <Pressable
-                            key={tab.key}
-                            onPress={() => {
-                              setRelatedTab(tab.key);
-                              relatedScrollRef.current?.scrollToOffset({
-                                offset: 0,
-                                animated: false,
-                              });
-                            }}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: isSelected }}
-                            style={[
-                              styles.relatedTab,
-                              {
-                                backgroundColor: isSelected
-                                  ? colors.accent.primary + "22"
-                                  : colors.background.tertiary,
-                                borderColor: isSelected
-                                  ? colors.accent.primary
-                                  : colors.border.primary,
-                              },
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                styles.relatedTabText,
-                                {
-                                  color: isSelected
-                                    ? colors.accent.primary
-                                    : colors.text.secondary,
-                                },
-                              ]}
-                            >
-                              {tab.label}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  )}
                   {features.showRelatedVideos && (
                     <>
                       {!isRelatedHeaderCollapsed && (
-                        <Pressable
-                          onPress={() => void handleToggleAutoplay()}
-                          accessibilityRole="switch"
-                          accessibilityState={{ checked: isAutoplayEnabled }}
-                          accessibilityLabel={
-                            isAutoplayEnabled
-                              ? "Disable autoplay"
-                              : "Enable autoplay"
-                          }
-                          style={[
-                            styles.autoplaySwitch,
-                            {
-                              backgroundColor: isAutoplayEnabled
-                                ? colors.accent.primary + "22"
-                                : colors.background.tertiary,
-                            },
-                          ]}
-                        >
-                          <View
+                        <View style={styles.autoplayControl}>
+                          <Text
                             style={[
-                              styles.autoplaySwitchThumb,
+                              styles.headerControlLabel,
+                              { color: colors.text.secondary },
+                            ]}
+                          >
+                            Autoplay
+                          </Text>
+                          <Pressable
+                            onPress={() => void handleToggleAutoplay()}
+                            accessibilityRole="switch"
+                            accessibilityState={{ checked: isAutoplayEnabled }}
+                            accessibilityLabel={
+                              isAutoplayEnabled
+                                ? "Disable autoplay"
+                                : "Enable autoplay"
+                            }
+                            style={[
+                              styles.autoplaySwitch,
                               {
                                 backgroundColor: isAutoplayEnabled
-                                  ? colors.accent.primary
-                                  : colors.text.tertiary,
-                                alignSelf: isAutoplayEnabled
-                                  ? "flex-end"
-                                  : "flex-start",
+                                  ? colors.accent.primary + "22"
+                                  : colors.background.tertiary,
                               },
                             ]}
-                          />
-                        </Pressable>
+                          >
+                            <View
+                              style={[
+                                styles.autoplaySwitchThumb,
+                                {
+                                  backgroundColor: isAutoplayEnabled
+                                    ? colors.accent.primary
+                                    : colors.text.tertiary,
+                                  alignSelf: isAutoplayEnabled
+                                    ? "flex-end"
+                                    : "flex-start",
+                                },
+                              ]}
+                            />
+                          </Pressable>
+                        </View>
                       )}
                       <Pressable
                         onPress={() =>
@@ -1245,6 +1197,59 @@ export default function VideoScreen() {
                     </>
                   )}
                 </View>
+                {features.showRelatedVideos && (
+                  <View style={styles.relatedTabs}>
+                    {(
+                      [
+                        { key: "related", label: "Related" },
+                        {
+                          key: "same-naat",
+                          label: `Same naat${sameNaats.length ? ` (${sameNaats.length})` : ""}`,
+                        },
+                      ] as const
+                    ).map((tab) => {
+                      const isSelected = relatedTab === tab.key;
+                      return (
+                        <Pressable
+                          key={tab.key}
+                          onPress={() => {
+                            setRelatedTab(tab.key);
+                            relatedScrollRef.current?.scrollToOffset({
+                              offset: 0,
+                              animated: false,
+                            });
+                          }}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: isSelected }}
+                          style={[
+                            styles.relatedTab,
+                            {
+                              backgroundColor: isSelected
+                                ? colors.accent.primary + "22"
+                                : colors.background.tertiary,
+                              borderColor: isSelected
+                                ? colors.accent.primary
+                                : colors.border.primary,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.relatedTabText,
+                              {
+                                color: isSelected
+                                  ? colors.accent.primary
+                                  : colors.text.secondary,
+                              },
+                            ]}
+                          >
+                            {tab.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                )}
                 {!isRelatedHeaderCollapsed && relatedLoading && (
                   <ActivityIndicator
                     style={{ marginTop: 16 }}
@@ -1565,7 +1570,7 @@ const styles = StyleSheet.create({
   },
   mobileRelated: {
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 8,
     paddingBottom: 24,
   },
   relatedHeader: {
@@ -1574,21 +1579,27 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 12,
   },
-  relatedTabsInline: {
-    flex: 1,
-    flexDirection: "row",
-    gap: 8,
-    marginHorizontal: 8,
-  },
   videoSearchButton: {
     alignItems: "center",
+    flexDirection: "row",
     justifyContent: "center",
     padding: 4,
+  },
+  headerControlLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+    marginLeft: 5,
+  },
+  autoplayControl: {
+    alignItems: "center",
+    flexDirection: "row",
+    marginLeft: 8,
   },
   seekButton: {
     width: 36,
     height: 36,
-    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
   relatedCollapseButton: {
     alignItems: "center",

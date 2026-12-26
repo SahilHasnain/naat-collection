@@ -42,6 +42,7 @@ yarn-error.*
 
 # local env files
 !.env.example
+.env*
 
 # secrets & session cookies (never commit)
 cookies.txt
