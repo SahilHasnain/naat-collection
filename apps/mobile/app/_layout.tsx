@@ -44,7 +44,7 @@ import ReviewPromptModal from "@/components/ReviewPromptModal";
 import { Ionicons } from "@expo/vector-icons";
 import * as Sentry from "@sentry/react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Tabs, useRouter, useSegments } from "expo-router";
+import { Tabs, usePathname, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect, useRef, useState } from "react";
 import { StatusBar, Text, View } from "react-native";
@@ -71,7 +71,11 @@ Sentry.init({
 function RootLayoutContent() {
   const { resolvedTheme } = useTheme();
   const router = useRouter();
-  const segments = useSegments();
+  const pathname = usePathname();
+  const pathnameRoute = pathname.split("/")[1] || "home";
+  // Search mode is hosted by Home, so media opened from it must return to Home
+  // with the search mode still represented by the existing app state.
+  const currentRoute = pathnameRoute === "search" ? "home" : pathnameRoute;
 
   useEffect(() => {
     SplashScreen.hideAsync().catch(() => {});
@@ -100,14 +104,14 @@ function RootLayoutContent() {
   const reviewPrompt = useReviewPrompt();
 
   // Check if user is currently on the live tab
-  const isOnLiveTab = segments[0] === "live";
+  const isOnLiveTab = currentRoute === "live";
 
   // Check if user is on video screen
-  const isOnVideoScreen = segments[0] === "video";
-  const isOnPlayerScreen = segments[0] === "player";
+  const isOnVideoScreen = currentRoute === "video";
+  const isOnPlayerScreen = currentRoute === "player";
 
   // Check if user is on homepage (home route) - only enable filter on homepage
-  const isOnHomepage = segments[0] === "home" || segments[0] === undefined;
+  const isOnHomepage = currentRoute === "home";
 
   // App update / announcement message
   const {
@@ -378,7 +382,12 @@ function RootLayoutContent() {
         !isOnVideoScreen &&
         !isOnPlayerScreen && (
           <MiniPlayer
-            onExpand={() => router.push("/player?source=" + segments[0])}
+            onExpand={() =>
+              router.push({
+                pathname: "/player",
+                params: { source: currentRoute },
+              })
+            }
             networkIndicatorOffset={networkIndicatorOffset}
           />
         )}

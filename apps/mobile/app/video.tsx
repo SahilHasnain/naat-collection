@@ -24,7 +24,7 @@ import {
 import { showSuccessToast } from "@/utils/toast";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import Slider from "@react-native-community/slider";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as NavigationBar from "expo-navigation-bar";
@@ -33,6 +33,7 @@ import React from "react";
 import {
   ActivityIndicator,
   Alert,
+  BackHandler,
   FlatList,
   KeyboardAvoidingView,
   Modal,
@@ -49,6 +50,7 @@ import YoutubePlayer from "react-native-youtube-iframe";
 
 export default function VideoScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const params = useLocalSearchParams<{
     videoUrl: string;
     title?: string;
@@ -59,6 +61,7 @@ export default function VideoScreen() {
     audioId?: string;
     naatId?: string;
     isFallback?: string;
+    returnTo?: string;
   }>();
 
   const [isFullscreen, setIsFullscreen] = React.useState(false);
@@ -70,6 +73,7 @@ export default function VideoScreen() {
   const autoplayTriggeredRef = React.useRef(false);
   const playerStateRef = React.useRef("unstarted");
   const videoPlayingRef = React.useRef(false);
+  const isHandlingClose = React.useRef(false);
 
   // Get contexts
   const { loadAndPlay } = useAudioPlayer();
@@ -95,10 +99,19 @@ export default function VideoScreen() {
   useFocusEffect(
     React.useCallback(() => {
       hideTabBar();
+      const backSubscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        () => {
+          isHandlingClose.current = true;
+          router.replace(returnRoute);
+          return true;
+        },
+      );
       return () => {
+        backSubscription.remove();
         showTabBar();
       };
-    }, [hideTabBar, showTabBar]),
+    }, [hideTabBar, returnRoute, router, showTabBar]),
   );
 
   // Local video playback state (for UI)
@@ -138,6 +151,27 @@ export default function VideoScreen() {
   const propAudioId = params.audioId;
   const propNaatId = params.naatId;
   const isFallback = params.isFallback === "true";
+  const returnTo =
+    typeof params.returnTo === "string" && params.returnTo
+      ? params.returnTo
+      : "home";
+  const returnRoute =
+    returnTo === "best" ||
+    returnTo === "favorites" ||
+    returnTo === "history" ||
+    returnTo === "downloads" ||
+    returnTo === "library" ||
+    returnTo === "live" ||
+    returnTo === "profile"
+      ? (`/${returnTo}` as
+          | "/best"
+          | "/favorites"
+          | "/history"
+          | "/downloads"
+          | "/library"
+          | "/live"
+          | "/profile")
+      : "/home";
 
   // Extract YouTube video ID from URL
   const getYouTubeId = (url: string): string => {
@@ -212,7 +246,26 @@ export default function VideoScreen() {
     videoUrl,
   ]);
 
-  // Switch to audio mode - loads audio via AudioContext and navigates back
+  // Return to the screen that opened this media screen rather than defaulting
+  // to the home tab.
+  const returnToSource = React.useCallback(() => {
+    isHandlingClose.current = true;
+    router.replace(returnRoute);
+  }, [returnRoute, router]);
+
+  // The video route is presented from several tab screens. Keep the origin
+  // explicit because the navigator's previous route can otherwise be the home
+  // tab when the route is opened from a tab screen.
+  React.useEffect(() => {
+    const unsubscribe = navigation.addListener("beforeRemove", (event) => {
+      if (isHandlingClose.current) return;
+      event.preventDefault();
+      returnToSource();
+    });
+    return unsubscribe;
+  }, [navigation, returnToSource]);
+
+  // Switch to audio mode - loads audio via AudioContext and returns to source
   const switchToAudio = async () => {
     if (!propAudioId) {
       Alert.alert("Audio Not Available", "No audio ID provided.", [
@@ -268,7 +321,7 @@ export default function VideoScreen() {
       setAudioLoading(false);
 
       // Navigate back - audio will continue playing via MiniPlayer
-      router.back();
+      returnToSource();
     } catch (err) {
       const error =
         err instanceof Error ? err : new Error("Failed to load audio");
@@ -833,13 +886,13 @@ export default function VideoScreen() {
         });
         await storageService.savePlaybackMode("audio");
         closeRelatedMenu();
-        router.back();
+        returnToSource();
       } catch (error) {
         console.error("[VideoScreen] Failed to play related audio:", error);
         Alert.alert("Audio Error", "Unable to play this audio right now.");
       }
     },
-    [closeRelatedMenu, loadAndPlay, router],
+    [closeRelatedMenu, loadAndPlay, returnToSource],
   );
 
   // A queued video takes priority; otherwise autoplay uses the top related naat.

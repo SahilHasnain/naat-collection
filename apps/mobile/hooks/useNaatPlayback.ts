@@ -7,12 +7,16 @@ import { resolveAudioMetadata } from "@/utils/audioMetadata";
 import { showQueueFeedback } from "@/utils/queueFeedback";
 import { showErrorToast } from "@/utils/toast";
 import { hasAudio } from "@naat-collection/shared";
-import { useRouter } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 import React, { useEffect } from "react";
 import { Alert } from "react-native";
 
 export function useNaatPlayback(displayData: Naat[]) {
   const router = useRouter();
+  const pathname = usePathname();
+  const pathnameRoute = pathname.split("/")[1] || "home";
+  // Search is an overlay/mode of the Home screen, not a destination screen.
+  const returnTo = pathnameRoute === "search" ? "home" : pathnameRoute;
   const {
     currentAudio,
     loadAndPlay,
@@ -85,10 +89,11 @@ export function useNaatPlayback(displayData: Naat[]) {
           youtubeId: naat.youtubeId,
           audioId: audioId,
           isFallback: isFallback || preservePreference ? "true" : "false",
+          returnTo,
         },
       });
     },
-    [router],
+    [returnTo, router],
   );
 
   const showVideoFallbackAlert = React.useCallback(

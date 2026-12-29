@@ -1,5 +1,6 @@
 import { useFilterModal } from "@/contexts/FilterModalContext";
 import { useSearch as useSearchContext } from "@/contexts/SearchContext";
+import { features } from "@/config/features";
 import { useChannels } from "@/hooks/useChannels";
 import { useNaats } from "@/hooks/useNaats";
 import { useSearch } from "@/hooks/useSearch";
@@ -20,6 +21,7 @@ export function useHomeFilters() {
   // Search-specific filters
   const [searchChannelId, setSearchChannelId] = useState<string | null>(null);
   const [searchDuration, setSearchDuration] = useState<DurationOption>("all");
+  const [searchSort, setSearchSort] = useState<SortOption>("latest");
   const [searchPureOnly, setSearchPureOnly] = useState(false);
   const [searchTeenageOnly, setSearchTeenageOnly] = useState(false);
 
@@ -45,8 +47,8 @@ export function useHomeFilters() {
   );
   const { results: searchResults, loading: searchLoading, setQuery } = useSearch(
     searchChannelId,
-    searchPureOnly,
-    searchTeenageOnly,
+    features.showPureFilter && searchPureOnly,
+    features.showTeenageFilter && searchTeenageOnly,
     readyAudioIds,
   );
 
@@ -66,8 +68,15 @@ export function useHomeFilters() {
     if (audioOnly) {
       data = data.filter((naat) => hasAudio(naat));
     }
-    return data;
-  }, [searchResults, searchDuration, audioOnly]);
+    return [...data].sort((a, b) => {
+      if (searchSort === "popular") {
+        return (b.views || 0) - (a.views || 0);
+      }
+      return (
+        new Date(b.uploadDate).getTime() - new Date(a.uploadDate).getTime()
+      );
+    });
+  }, [searchResults, searchDuration, audioOnly, searchSort]);
 
   const displayData = isShowingSearchResults ? searchDisplayData : homeDisplayData;
 
@@ -91,6 +100,7 @@ export function useHomeFilters() {
   const resetSearchFilters = useCallback(() => {
     setSearchChannelId(null);
     setSearchDuration("all");
+    setSearchSort("latest");
     setSearchPureOnly(false);
     setSearchTeenageOnly(false);
   }, []);
@@ -106,6 +116,7 @@ export function useHomeFilters() {
     // Search filters
     searchChannelId, setSearchChannelId,
     searchDuration, setSearchDuration,
+    searchSort, setSearchSort,
     searchPureOnly, setSearchPureOnly,
     searchTeenageOnly, setSearchTeenageOnly,
     resetSearchFilters,

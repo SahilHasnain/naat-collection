@@ -9,10 +9,33 @@ import { storageService } from "@/services/storage";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { useGlobalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useRef } from "react";
-import { View } from "react-native";
+import { BackHandler, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const PLAYER_HEADER_OFFSET = 84;
+type ReturnRoute =
+  | "/home"
+  | "/best"
+  | "/favorites"
+  | "/history"
+  | "/downloads"
+  | "/library"
+  | "/live"
+  | "/profile";
+
+const getReturnRoute = (source?: string): ReturnRoute =>
+  source && [
+    "home",
+    "best",
+    "favorites",
+    "history",
+    "downloads",
+    "library",
+    "live",
+    "profile",
+  ].includes(source)
+    ? (`/${source}` as ReturnRoute)
+    : "/home";
 
 export default function PlayerScreen() {
   const router = useRouter();
@@ -34,15 +57,24 @@ export default function PlayerScreen() {
     useCallback(() => {
       showTabBar();
       showHeader();
-    }, [showHeader, showTabBar]),
+      const backSubscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        () => {
+          isHandlingClose.current = true;
+          router.replace(getReturnRoute(source));
+          return true;
+        },
+      );
+      return () => backSubscription.remove();
+    }, [router, showHeader, showTabBar, source]),
   );
 
   useEffect(() => {
     const unsubscribe = navigation.addListener("beforeRemove", (e) => {
       if (isHandlingClose.current) return;
       e.preventDefault();
-      const target = source && source !== "player" ? "/" + source : "/home";
-      router.replace(target);
+       const target = getReturnRoute(source);
+       router.replace(target);
     });
     return unsubscribe;
   }, [navigation, router, source]);
@@ -50,8 +82,8 @@ export default function PlayerScreen() {
   useEffect(() => {
     if (!currentAudio && !isHandlingClose.current) {
       isHandlingClose.current = true;
-      const target = source && source !== "player" ? "/" + source : "/home";
-      router.replace(target);
+       const target = getReturnRoute(source);
+       router.replace(target);
     }
   }, [currentAudio, router, source]);
 
@@ -84,10 +116,11 @@ export default function PlayerScreen() {
         youtubeId: videoData.youtubeId,
         audioId: videoData.audioId,
         naatId: videoData.naatId,
+        returnTo: source || "home",
         isFallback: "false",
       },
     });
-  }, [currentAudio, router, stop]);
+  }, [currentAudio, router, source, stop]);
 
   if (!currentAudio) {
     return <View style={{ flex: 1 }} />;

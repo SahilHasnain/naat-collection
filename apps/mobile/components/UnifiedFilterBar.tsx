@@ -29,6 +29,7 @@ interface UnifiedFilterBarProps {
   externalOpen?: boolean;
   onExternalClose?: () => void;
   hideChips?: boolean;
+  alwaysShowSort?: boolean;
 }
 
 const UnifiedFilterBar: React.FC<UnifiedFilterBarProps> = ({
@@ -49,6 +50,7 @@ const UnifiedFilterBar: React.FC<UnifiedFilterBarProps> = ({
   externalOpen = false,
   onExternalClose,
   hideChips = false,
+  alwaysShowSort = false,
 }) => {
   const [activeTab, setActiveTab] = useState<"sort" | "channel" | "duration">(
     "sort",
@@ -190,6 +192,55 @@ const UnifiedFilterBar: React.FC<UnifiedFilterBarProps> = ({
 
   return (
     <>
+      {hideChips && alwaysShowSort && (
+        <View style={{ backgroundColor: colors.background.primary }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{
+              paddingHorizontal: 16,
+              paddingVertical: 12,
+            }}
+          >
+            {sortFilters.map((filter) => {
+              const isSelected = selectedSort === filter.value;
+              return (
+                <Pressable
+                  key={filter.value}
+                  onPress={() => onSortChange(filter.value)}
+                  className="mr-3 flex-row items-center rounded-full px-4 py-2.5"
+                  style={{
+                    backgroundColor: isSelected
+                      ? colors.accent.secondary
+                      : colors.background.tertiary,
+                    minHeight: 44,
+                  }}
+                >
+                  <Ionicons
+                    name={filter.iconName}
+                    size={16}
+                    color={
+                      isSelected
+                        ? colors.text.primary
+                        : colors.text.secondary
+                    }
+                  />
+                  <Text
+                    className="ml-2 text-sm font-semibold"
+                    style={{
+                      color: isSelected
+                        ? colors.text.primary
+                        : colors.text.secondary,
+                    }}
+                  >
+                    {filter.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      )}
       {/* Compact Filter Chips */}
       {!hideChips && (
         <View style={{ backgroundColor: colors.background.primary }}>

@@ -279,8 +279,9 @@ export default function HistoryScreen() {
                       thumbnailUrl: naat.thumbnailUrl,
                       duration: String(naat.duration),
                       youtubeId: naat.youtubeId,
-                      audioId: audioId,
-                      isFallback: "true", // Mark as fallback so preference isn't changed
+                       audioId: audioId,
+                       isFallback: "true", // Mark as fallback so preference isn't changed
+                       returnTo: "history",
                     },
                   });
                   resolve();
@@ -342,8 +343,9 @@ export default function HistoryScreen() {
                           thumbnailUrl: naat.thumbnailUrl,
                           duration: String(naat.duration),
                           youtubeId: naat.youtubeId,
-                          audioId: audioId,
-                          isFallback: "true", // Mark as fallback so preference isn't changed
+                         audioId: audioId,
+                         isFallback: "true", // Mark as fallback so preference isn't changed
+                         returnTo: "history",
                         },
                       });
                       resolve();
@@ -407,8 +409,9 @@ export default function HistoryScreen() {
                       thumbnailUrl: naat.thumbnailUrl,
                       duration: String(naat.duration),
                       youtubeId: naat.youtubeId,
-                      audioId: naat.audioId,
-                      isFallback: "true", // Mark as fallback so preference isn't changed
+                       audioId: naat.audioId,
+                       isFallback: "true", // Mark as fallback so preference isn't changed
+                       returnTo: "history",
                     },
                   });
                   resolve();
@@ -452,8 +455,9 @@ export default function HistoryScreen() {
               thumbnailUrl: naat.thumbnailUrl,
               duration: String(naat.duration),
               youtubeId: naat.youtubeId,
-              audioId: naat.audioId,
-              isFallback: "false",
+               audioId: naat.audioId,
+               isFallback: "false",
+               returnTo: "history",
             },
           });
         } else {
@@ -532,8 +536,9 @@ export default function HistoryScreen() {
           thumbnailUrl: selectedNaat.thumbnailUrl,
           duration: String(selectedNaat.duration),
           youtubeId: selectedNaat.youtubeId,
-          audioId: selectedNaat.audioId,
-          isFallback: "false",
+           audioId: selectedNaat.audioId,
+           isFallback: "false",
+           returnTo: "history",
         },
       });
     } else {

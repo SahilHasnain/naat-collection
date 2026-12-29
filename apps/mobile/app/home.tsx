@@ -428,6 +428,8 @@ export default function HomeScreen() {
                 <>
                   <SearchFilterBar
                     channels={filters.channels}
+                    selectedSort={filters.searchSort}
+                    onSortChange={filters.setSearchSort}
                     selectedChannelId={filters.searchChannelId}
                     onChannelChange={filters.setSearchChannelId}
                     selectedDuration={filters.searchDuration}
@@ -458,7 +460,10 @@ export default function HomeScreen() {
                     onAudioOnlyChange={filters.setAudioOnly}
                     externalOpen={filters.showFilterModal}
                     onExternalClose={() => filters.setShowFilterModal(false)}
-                    hideChips={!filters.hasActiveHomeFilters}
+                     // Keep only the Sort control available when no filters
+                     // are active in normal (non-search) home mode.
+                     hideChips
+                     alwaysShowSort
                   />
                   {filters.hasActiveHomeFilters && (
                     <View style={{ height: 12 }} />

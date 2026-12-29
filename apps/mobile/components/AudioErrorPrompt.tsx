@@ -3,7 +3,7 @@ import { colors } from "@/constants/theme";
 import { useAudioPlayer } from "@/contexts/AudioContext";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useRouter, useSegments } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 import React from "react";
 import { Modal, Text, View } from "react-native";
 
@@ -17,7 +17,9 @@ import { Modal, Text, View } from "react-native";
  */
 export default function AudioErrorPrompt() {
   const router = useRouter();
-  const segments = useSegments();
+  const pathname = usePathname();
+  const pathnameRoute = pathname.split("/")[1] || "home";
+  const currentRoute = pathnameRoute === "search" ? "home" : pathnameRoute;
   const {
     playbackError,
     currentAudio,
@@ -26,7 +28,7 @@ export default function AudioErrorPrompt() {
     pause,
   } = useAudioPlayer();
 
-  const isOnVideoScreen = segments[0] === "video";
+  const isOnVideoScreen = currentRoute === "video";
 
   // The user already chose the video path (or a video simply started playing):
   // the audio prompt has nothing useful to offer anymore.
@@ -69,6 +71,7 @@ export default function AudioErrorPrompt() {
         youtubeId,
         audioId: audio.audioId,
         naatId: audio.naatId,
+        returnTo: currentRoute,
         // A playback failure must not overwrite the listener's preference.
         isFallback: "true",
       },

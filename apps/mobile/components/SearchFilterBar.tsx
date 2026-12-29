@@ -1,4 +1,5 @@
 import { colors } from "@/constants/theme";
+import { features } from "@/config/features";
 import { Ionicons } from "@expo/vector-icons";
 import type { Channel, DurationOption } from "@naat-collection/shared";
 import React from "react";
@@ -18,6 +19,8 @@ const durationFilters: {
 
 interface SearchFilterBarProps {
   channels: Channel[];
+  selectedSort: "latest" | "popular";
+  onSortChange: (sort: "latest" | "popular") => void;
   selectedChannelId: string | null;
   onChannelChange: (channelId: string | null) => void;
   selectedDuration: DurationOption;
@@ -30,6 +33,8 @@ interface SearchFilterBarProps {
 
 export function SearchFilterBar({
   channels,
+  selectedSort,
+  onSortChange,
   selectedChannelId,
   onChannelChange,
   selectedDuration,
@@ -49,60 +54,126 @@ export function SearchFilterBar({
           paddingVertical: 8,
         }}
       >
-        {/* Pure Toggle */}
         <Pressable
-          onPress={() => onPureOnlyChange?.(!pureOnly)}
-          className="mr-2 px-3 py-1.5 rounded-full flex-row items-center"
+          onPress={() => onSortChange("latest")}
+          className="mr-2 flex-row items-center rounded-full px-3 py-1.5"
           style={{
-            backgroundColor: pureOnly
-              ? colors.accent.primary
-              : colors.background.tertiary,
+            backgroundColor:
+              selectedSort === "latest"
+                ? colors.accent.secondary
+                : colors.background.tertiary,
           }}
         >
           <Ionicons
-            name="cut-outline"
+            name="time"
             size={14}
-            color={pureOnly ? colors.text.inverse : colors.text.secondary}
+            color={
+              selectedSort === "latest"
+                ? colors.text.primary
+                : colors.text.secondary
+            }
           />
           <Text
-            className="font-medium text-xs ml-1.5"
-            style={{ color: pureOnly ? colors.text.inverse : colors.text.secondary }}
+            className="ml-1.5 text-xs font-medium"
+            style={{
+              color:
+                selectedSort === "latest"
+                  ? colors.text.primary
+                  : colors.text.secondary,
+            }}
           >
-            Pure
+            Latest
           </Text>
         </Pressable>
-
-        {/* Teenage voice ready Toggle */}
         <Pressable
-          onPress={() => onTeenageOnlyChange?.(!teenageOnly)}
-          className="mr-2 px-3 py-1.5 rounded-full flex-row items-center"
+          onPress={() => onSortChange("popular")}
+          className="mr-2 flex-row items-center rounded-full px-3 py-1.5"
           style={{
-            backgroundColor: teenageOnly
-              ? colors.accent.primary
-              : colors.background.tertiary,
+            backgroundColor:
+              selectedSort === "popular"
+                ? colors.accent.secondary
+                : colors.background.tertiary,
           }}
         >
           <Ionicons
-            name="mic-outline"
+            name="flame"
             size={14}
-            color={teenageOnly ? colors.text.inverse : colors.text.secondary}
+            color={
+              selectedSort === "popular"
+                ? colors.text.primary
+                : colors.text.secondary
+            }
           />
           <Text
-            className="font-medium text-xs ml-1.5"
-            style={{ color: teenageOnly ? colors.text.inverse : colors.text.secondary }}
+            className="ml-1.5 text-xs font-medium"
+            style={{
+              color:
+                selectedSort === "popular"
+                  ? colors.text.primary
+                  : colors.text.secondary,
+            }}
           >
-            Teenage
+            Popular
           </Text>
         </Pressable>
 
-        {/* Divider */}
-        <View
-          style={{
-            width: 1,
-            backgroundColor: colors.background.tertiary,
-            marginHorizontal: 6,
-          }}
-        />
+        {features.showPureFilter && (
+          <Pressable
+            onPress={() => onPureOnlyChange?.(!pureOnly)}
+            className="mr-2 flex-row items-center rounded-full px-3 py-1.5"
+            style={{
+              backgroundColor: pureOnly
+                ? colors.accent.primary
+                : colors.background.tertiary,
+            }}
+          >
+            <Ionicons
+              name="cut-outline"
+              size={14}
+              color={pureOnly ? colors.text.inverse : colors.text.secondary}
+            />
+            <Text
+              className="ml-1.5 text-xs font-medium"
+              style={{ color: pureOnly ? colors.text.inverse : colors.text.secondary }}
+            >
+              Pure
+            </Text>
+          </Pressable>
+        )}
+
+        {features.showTeenageFilter && (
+          <Pressable
+            onPress={() => onTeenageOnlyChange?.(!teenageOnly)}
+            className="mr-2 flex-row items-center rounded-full px-3 py-1.5"
+            style={{
+              backgroundColor: teenageOnly
+                ? colors.accent.primary
+                : colors.background.tertiary,
+            }}
+          >
+            <Ionicons
+              name="mic-outline"
+              size={14}
+              color={teenageOnly ? colors.text.inverse : colors.text.secondary}
+            />
+            <Text
+              className="ml-1.5 text-xs font-medium"
+              style={{ color: teenageOnly ? colors.text.inverse : colors.text.secondary }}
+            >
+              Teenage
+            </Text>
+          </Pressable>
+        )}
+
+        {(features.showPureFilter || features.showTeenageFilter) && (
+          <View
+            style={{
+              width: 1,
+              backgroundColor: colors.background.tertiary,
+              marginHorizontal: 6,
+            }}
+          />
+        )}
 
         {/* Channel Chips */}
         <Pressable
