@@ -57,10 +57,10 @@ module.exports = {
   // ── Static export fallback (raw GitHub / jsDelivr) ────────────────────────
   static: {
     // Used when Appwrite reads are rate-limited or unavailable.
-    naatsUrl: "https://raw.githubusercontent.com/sahilhasnain/naat-collection/main/static-exports/naat-collection/naats-export.json",
-    channelsUrl: "https://raw.githubusercontent.com/sahilhasnain/naat-collection/main/static-exports/naat-collection/channels-export.json",
+    naatsUrl: "https://raw.githubusercontent.com/sahilhasnain/naat-collection/main/static-exports/asad-raza-attari/naats-export.json",
+    channelsUrl: "https://raw.githubusercontent.com/sahilhasnain/naat-collection/main/static-exports/asad-raza-attari/channels-export.json",
     // In-app announcement banner source (served from this repo's static-exports).
-    appMessageUrl: "https://raw.githubusercontent.com/sahilhasnain/naat-collection/main/static-exports/naat-collection/app-message.json",
+    appMessageUrl: "https://raw.githubusercontent.com/sahilhasnain/naat-collection/main/static-exports/asad-raza-attari/app-message.json",
   },
 
   // ── Sentry ────────────────────────────────────────────────────────────────
