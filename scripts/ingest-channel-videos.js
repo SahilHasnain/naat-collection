@@ -234,7 +234,12 @@ async function fetchChannelVideos(channelId, apiKey, maxVideos) {
           video.snippet.thumbnails?.default?.url ||
           "",
         durationSeconds: parseDuration(video.contentDetails.duration),
-        duration: video.contentDetails.duration,
+        duration: parseDuration(video.contentDetails.duration),
+        thumbnailUrl:
+          video.snippet.thumbnails?.high?.url ||
+          video.snippet.thumbnails?.medium?.url ||
+          video.snippet.thumbnails?.default?.url ||
+          "",
         uploadDate: video.snippet.publishedAt,
         views: parseInt(video.statistics?.viewCount || "0", 10),
       });
@@ -257,13 +262,36 @@ async function existingRowsMap(tablesDB, databaseId, tableId) {
     const rows = response.rows || [];
     for (const row of rows) {
       if (row.youtubeId) {
-        map.set(row.youtubeId, { $id: row.$id, views: row.views || 0 });
+        map.set(row.youtubeId, {
+          $id: row.$id,
+          title: row.title,
+          channelName: row.channelName,
+          thumbnail: row.thumbnail,
+          thumbnailUrl: row.thumbnailUrl,
+          duration: row.duration,
+          durationSeconds: row.durationSeconds,
+          uploadDate: row.uploadDate,
+          views: row.views || 0,
+        });
       }
     }
     if (rows.length < limit) break;
     offset += limit;
   }
   return map;
+}
+
+function rowNeedsUpdate(current, data) {
+  return (
+    current.title !== data.title ||
+    current.channelName !== data.channelName ||
+    current.thumbnail !== data.thumbnail ||
+    current.thumbnailUrl !== data.thumbnailUrl ||
+    Number(current.duration) !== data.duration ||
+    Number(current.durationSeconds) !== data.durationSeconds ||
+    new Date(current.uploadDate || 0).getTime() !== new Date(data.uploadDate || 0).getTime() ||
+    Number(current.views || 0) !== data.views
+  );
 }
 
 async function ingestForBrand(brand, options, rowData, apply) {
@@ -293,20 +321,22 @@ async function ingestForBrand(brand, options, rowData, apply) {
       channelId: rowData.channelId,
       channelName: options.channelName || rowData.channelName,
       thumbnail: video.thumbnail,
-      duration: video.duration,
+      thumbnailUrl: video.thumbnailUrl,
+      duration: video.durationSeconds,
       durationSeconds: video.durationSeconds,
+      uploadDate: video.uploadDate,
       views: video.views,
     };
 
     const current = existing.get(video.youtubeId);
     if (current) {
-      if (current.views !== video.views) {
+      if (rowNeedsUpdate(current, data)) {
         if (apply) {
           await tablesDB.updateRow({
             databaseId,
             tableId: naatsCollectionId,
             rowId: current.$id,
-            data: { views: video.views },
+            data,
           });
         }
         summary.updated++;
