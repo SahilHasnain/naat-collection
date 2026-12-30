@@ -2,7 +2,7 @@
 
 /**
  * Idempotently provision the Appwrite database and storage resources used by
- * the mobile apps and their Appwrite Functions.
+ * the mobile apps and their Appwrite Functions using the TablesDB API.
  *
  * Preview (no writes):
  *   npm run provision:appwrite -- --project naat-collection
@@ -10,7 +10,7 @@
  *   npm run provision:appwrite -- --project naat-collection --apply
  *
  * The Appwrite project itself and its API key must already exist. The API key
- * needs databases, collections, attributes, indexes, buckets and files scopes.
+ * needs databases, tables, columns, indexes, buckets and files scopes.
  */
 
 const path = require("node:path");
@@ -50,21 +50,21 @@ if (require("node:fs").existsSync(envPath)) {
 
 const config = {
   endpoint: process.env.APPWRITE_ENDPOINT || brand.appwrite.endpoint,
-  projectId: brand.appwrite.projectId,
+  projectId: process.env.APPWRITE_PROJECT_ID || brand.appwrite.projectId,
   apiKey: process.env.APPWRITE_API_KEY || process.env.APPWRITE_SECRET_KEY,
-  databaseId: brand.appwrite.databaseId,
+  databaseId: process.env.APPWRITE_DATABASE_ID || brand.appwrite.databaseId,
   collections: {
-    naats: brand.appwrite.naatsCollectionId || "naats",
-    channels: brand.appwrite.channelsCollectionId || "channels",
-    audioCache: brand.appwrite.audioCacheCollectionId || "audio-cache",
-    aiJobs: brand.appwrite.aiJobsCollectionId || "ai_jobs",
-    liveRadio: brand.appwrite.liveRadioCollectionId || "live_radio",
-    liveRadioListeners: brand.appwrite.liveRadioListenersCollectionId || "live_radio_listeners",
-    voiceVariantsTable: brand.appwrite.voiceVariantsTableId || "voice_variants",
+    naats: process.env.APPWRITE_NAATS_COLLECTION_ID || brand.appwrite.naatsCollectionId || "naats",
+    channels: process.env.APPWRITE_CHANNELS_COLLECTION_ID || brand.appwrite.channelsCollectionId || "channels",
+    audioCache: process.env.APPWRITE_AUDIO_CACHE_COLLECTION_ID || brand.appwrite.audioCacheCollectionId || "audio-cache",
+    aiJobs: process.env.APPWRITE_AI_JOBS_COLLECTION_ID || brand.appwrite.aiJobsCollectionId || "ai_jobs",
+    liveRadio: process.env.APPWRITE_LIVE_RADIO_COLLECTION_ID || brand.appwrite.liveRadioCollectionId || "live_radio",
+    liveRadioListeners: process.env.APPWRITE_LIVE_RADIO_LISTENERS_COLLECTION_ID || brand.appwrite.liveRadioListenersCollectionId || "live_radio_listeners",
+    voiceVariantsTable: process.env.APPWRITE_VOICE_VARIANTS_TABLE_ID || brand.appwrite.voiceVariantsTableId || "voice_variants",
   },
   buckets: {
-    audio: brand.appwrite.audioBucketId || "audio-files",
-    cutAudio: brand.appwrite.cutAudioBucketId || "cut-audio-files",
+    audio: process.env.APPWRITE_AUDIO_BUCKET_ID || brand.appwrite.audioBucketId || "audio-files",
+    cutAudio: process.env.APPWRITE_CUT_AUDIO_BUCKET_ID || brand.appwrite.cutAudioBucketId || "cut-audio-files",
   },
 };
 
@@ -84,8 +84,8 @@ const client = new sdk.Client()
   .setKey(config.apiKey);
 
 const databases = new sdk.Databases(client);
-const storage = new sdk.Storage(client);
 const tablesDB = new sdk.TablesDB(client);
+const storage = new sdk.Storage(client);
 
 const publicRead = [sdk.Permission.read(sdk.Role.any())];
 const noPermissions = [];
@@ -94,40 +94,40 @@ function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function attribute(type, key, options = {}) {
+function column(type, key, options = {}) {
   return { type, key, ...options };
 }
 
-const collectionSpecs = [
+const tableSpecs = [
   {
     id: config.collections.naats,
     name: "Naats",
     permissions: publicRead,
-    attributes: [
-      attribute("string", "title", { required: true, size: 500 }),
-      attribute("string", "youtubeId", { required: true, size: 32 }),
-      attribute("string", "channelId", { required: true, size: 64 }),
-      attribute("string", "channelName", { required: true, size: 255 }),
-      attribute("string", "thumbnail", { size: 500 }),
-      attribute("string", "duration", { size: 32 }),
-      attribute("integer", "durationSeconds", { min: 0 }),
-      attribute("integer", "views", { required: true, min: 0 }),
-      attribute("string", "audioId", { size: 100 }),
-      attribute("string", "cutAudio", { size: 100 }),
-      attribute("boolean", "best", { default: false }),
-      attribute("boolean", "exclude", { default: false }),
-      attribute("boolean", "isRadio", { default: false }),
-      attribute("boolean", "excludeFromAI", { default: false }),
-      attribute("string", "cutSegments", { size: 50000 }),
-      attribute("float", "cutDuration", { min: 0 }),
-      attribute("string", "cutStatus", { size: 32 }),
-      attribute("string", "cutModelVersion", { size: 128 }),
-      attribute("string", "pendingSourceAudioId", { size: 100 }),
-      attribute("string", "pendingCutSegments", { size: 50000 }),
-      attribute("string", "pendingCutAudio", { size: 100 }),
-      attribute("float", "pendingCutDuration", { min: 0 }),
-      attribute("string", "pendingCutStatus", { size: 32 }),
-      attribute("string", "pendingCutModelVersion", { size: 128 }),
+    columns: [
+      column("string", "title", { size: 500, required: true }),
+      column("string", "youtubeId", { size: 32, required: true }),
+      column("string", "channelId", { size: 64, required: true }),
+      column("string", "channelName", { size: 255, required: true }),
+      column("string", "thumbnail", { size: 500 }),
+      column("string", "duration", { size: 32 }),
+      column("integer", "durationSeconds", { min: 0 }),
+      column("integer", "views", { required: true, min: 0 }),
+      column("string", "audioId", { size: 100 }),
+      column("string", "cutAudio", { size: 100 }),
+      column("boolean", "best", { default: false }),
+      column("boolean", "exclude", { default: false }),
+      column("boolean", "isRadio", { default: false }),
+      column("boolean", "excludeFromAI", { default: false }),
+      column("string", "cutSegments", { size: 50000 }),
+      column("float", "cutDuration", { min: 0 }),
+      column("string", "cutStatus", { size: 32 }),
+      column("string", "cutModelVersion", { size: 128 }),
+      column("string", "pendingSourceAudioId", { size: 100 }),
+      column("string", "pendingCutSegments", { size: 50000 }),
+      column("string", "pendingCutAudio", { size: 100 }),
+      column("float", "pendingCutDuration", { min: 0 }),
+      column("string", "pendingCutStatus", { size: 32 }),
+      column("string", "pendingCutModelVersion", { size: 128 }),
     ],
     indexes: [
       { key: "title_search", type: "Fulltext", columns: ["title"] },
@@ -141,17 +141,17 @@ const collectionSpecs = [
     id: config.collections.channels,
     name: "Channels",
     permissions: publicRead,
-    attributes: [
-      attribute("string", "channelId", { required: true, size: 64 }),
-      attribute("string", "channelName", { required: true, size: 255 }),
-      attribute("integer", "naatCount", { min: 0, default: 0 }),
-      attribute("datetime", "lastUpdated"),
-      attribute("integer", "minLatest", { min: 0 }),
-      attribute("integer", "minPopular", { min: 0 }),
-      attribute("integer", "maxDuration", { min: 0 }),
-      attribute("boolean", "isOther", { default: false }),
-      attribute("string", "type", { size: 20 }),
-      attribute("string", "playlistId", { size: 100 }),
+    columns: [
+      column("string", "channelId", { size: 64, required: true }),
+      column("string", "channelName", { size: 255, required: true }),
+      column("integer", "naatCount", { min: 0, default: 0 }),
+      column("datetime", "lastUpdated"),
+      column("integer", "minLatest", { min: 0 }),
+      column("integer", "minPopular", { min: 0 }),
+      column("integer", "maxDuration", { min: 0 }),
+      column("boolean", "isOther", { default: false }),
+      column("string", "type", { size: 20 }),
+      column("string", "playlistId", { size: 100 }),
     ],
     indexes: [
       { key: "channelId_unique", type: "Unique", columns: ["channelId"] },
@@ -161,12 +161,12 @@ const collectionSpecs = [
     id: config.collections.audioCache,
     name: "Audio Cache",
     permissions: [sdk.Permission.create("users")],
-    documentSecurity: true,
-    attributes: [
-      attribute("string", "youtubeId", { required: true, size: 32 }),
-      attribute("string", "audioId", { size: 100 }),
-      attribute("string", "naatId", { size: 64 }),
-      attribute("integer", "status", { min: 0, default: 0 }),
+    rowSecurity: true,
+    columns: [
+      column("string", "youtubeId", { size: 32, required: true }),
+      column("string", "audioId", { size: 100 }),
+      column("string", "naatId", { size: 64 }),
+      column("integer", "status", { min: 0, default: 0 }),
     ],
     indexes: [
       { key: "youtubeId_idx", type: "Unique", columns: ["youtubeId"] },
@@ -176,19 +176,19 @@ const collectionSpecs = [
     id: config.collections.aiJobs,
     name: "AI Jobs",
     permissions: publicRead,
-    attributes: [
-      attribute("string", "type", { required: true, size: 32 }),
-      attribute("string", "naatId", { size: 64 }),
-      attribute("string", "status", { required: true, size: 32 }),
-      attribute("integer", "priority", { min: 0, default: 0 }),
-      attribute("datetime", "leaseUntil"),
-      attribute("string", "error", { size: 5000 }),
-      attribute("string", "resultJson", { size: 50000 }),
-      attribute("datetime", "startedAt"),
-      attribute("datetime", "finishedAt"),
-      attribute("string", "voicePreset", { size: 32 }),
-      attribute("float", "pitchSemitones"),
-      attribute("string", "outputAudioId", { size: 64 }),
+    columns: [
+      column("string", "type", { size: 32, required: true }),
+      column("string", "naatId", { size: 64 }),
+      column("string", "status", { size: 32, required: true }),
+      column("integer", "priority", { min: 0, default: 0 }),
+      column("datetime", "leaseUntil"),
+      column("string", "error", { size: 5000 }),
+      column("string", "resultJson", { size: 50000 }),
+      column("datetime", "startedAt"),
+      column("datetime", "finishedAt"),
+      column("string", "voicePreset", { size: 32 }),
+      column("float", "pitchSemitones"),
+      column("string", "outputAudioId", { size: 64 }),
     ],
     indexes: [
       { key: "type_status_created", type: "Key", columns: ["type", "status", "$createdAt"], orders: ["ASC", "ASC", "ASC"] },
@@ -200,11 +200,11 @@ const collectionSpecs = [
     id: config.collections.liveRadio,
     name: "Live Radio",
     permissions: publicRead,
-    attributes: [
-      attribute("boolean", "isLive", { default: false }),
-      attribute("string", "currentNaatId", { size: 100 }),
-      attribute("datetime", "startedAt"),
-      attribute("integer", "listenerCount", { min: 0, default: 0 }),
+    columns: [
+      column("boolean", "isLive", { default: false }),
+      column("string", "currentNaatId", { size: 100 }),
+      column("datetime", "startedAt"),
+      column("integer", "listenerCount", { min: 0, default: 0 }),
     ],
     indexes: [],
   },
@@ -212,11 +212,11 @@ const collectionSpecs = [
     id: config.collections.liveRadioListeners,
     name: "Live Radio Listeners",
     permissions: noPermissions,
-    attributes: [
-      attribute("string", "sessionId", { required: true, size: 100 }),
-      attribute("datetime", "connectedAt", { required: true }),
-      attribute("datetime", "lastPing"),
-      attribute("string", "userAgent", { size: 500 }),
+    columns: [
+      column("string", "sessionId", { size: 100, required: true }),
+      column("datetime", "connectedAt", { required: true }),
+      column("datetime", "lastPing"),
+      column("string", "userAgent", { size: 500 }),
     ],
     indexes: [
       { key: "sessionId_unique", type: "Unique", columns: ["sessionId"] },
@@ -226,19 +226,36 @@ const collectionSpecs = [
     id: "user_history",
     name: "User History",
     permissions: [sdk.Permission.create("users")],
-    documentSecurity: true,
-    attributes: [
-      attribute("string", "userId", { required: true, size: 64 }),
-      attribute("string", "naatId", { required: true, size: 64 }),
-      attribute("integer", "watchedAt", { required: true, min: 0 }),
-      attribute("boolean", "isRemoved", { required: true }),
-      attribute("datetime", "clientUpdatedAt", { required: true }),
-      attribute("string", "deviceId", { required: true, size: 64 }),
-      attribute("datetime", "updatedAt", { required: false }),
+    rowSecurity: true,
+    columns: [
+      column("string", "userId", { size: 64, required: true }),
+      column("string", "naatId", { size: 64, required: true }),
+      column("integer", "watchedAt", { required: true, min: 0 }),
+      column("boolean", "isRemoved", { required: true }),
+      column("datetime", "clientUpdatedAt", { required: true }),
+      column("string", "deviceId", { size: 64, required: true }),
+      column("datetime", "updatedAt", { required: false }),
     ],
     indexes: [
       { key: "user_naat_idx", type: "Key", columns: ["userId", "naatId"] },
       { key: "user_updated_idx", type: "Key", columns: ["userId", "clientUpdatedAt"] },
+    ],
+  },
+  {
+    id: config.collections.voiceVariantsTable,
+    name: "Voice Variants",
+    permissions: noPermissions,
+    columns: [
+      column("string", "sourceAudioId", { size: 64, required: true }),
+      column("string", "voicePreset", { size: 32, required: true }),
+      column("string", "status", { size: 32, required: true }),
+      column("string", "jobId", { size: 64, required: true }),
+      column("string", "error", { size: 2000, required: false }),
+      column("string", "outputAudioId", { size: 64, required: false }),
+    ],
+    indexes: [
+      { key: "source_preset_idx", type: "Key", columns: ["sourceAudioId", "voicePreset"] },
+      { key: "status_idx", type: "Key", columns: ["status"] },
     ],
   },
 ];
@@ -248,32 +265,13 @@ const bucketSpecs = [
   { id: config.buckets.cutAudio, name: "Cut Audio Files" },
 ];
 
-const tableSpecs = [
-  {
-    id: config.collections.voiceVariantsTable,
-    name: "Voice Variants",
-    columns: [
-      { key: "sourceAudioId", size: 64, required: true },
-      { key: "voicePreset", size: 32, required: true },
-      { key: "status", size: 32, required: true },
-      { key: "jobId", size: 64, required: true },
-      { key: "error", size: 2000, required: false },
-      { key: "outputAudioId", size: 64, required: false },
-    ],
-    indexes: [
-      { key: "source_preset_idx", columns: ["sourceAudioId", "voicePreset"] },
-      { key: "status_idx", columns: ["status"] },
-    ],
-  },
-];
-
 function printPlan() {
   console.log(`${apply ? "APPLY" : "DRY RUN"} — Appwrite provisioning`);
   console.log(`Brand:    ${projectId}`);
   console.log(`Endpoint: ${config.endpoint}`);
   console.log(`Project:  ${config.projectId}`);
   console.log(`Database: ${config.databaseId}`);
-  console.log("Resources: database, 7 collections (schema + indexes), 1 table, 2 storage buckets");
+  console.log(`Resources: database, ${tableSpecs.length} tables (columns + indexes), ${bucketSpecs.length} storage buckets`);
   if (!apply) console.log("No changes made. Add --apply to provision missing resources.");
   console.log("");
 }
@@ -298,126 +296,131 @@ async function ensureDatabase() {
   }
 }
 
-async function ensureCollection(spec) {
-  try {
-    await databases.getCollection(config.databaseId, spec.id);
-    console.log(`= collection ${spec.id}`);
-  } catch (error) {
-    if (error.code !== 404) throw error;
-    if (apply) {
-      try {
-        await databases.createCollection(
-          config.databaseId,
-          spec.id,
-          spec.name,
-          spec.permissions,
-          spec.documentSecurity ?? false,
-          true,
-        );
-      } catch (err) {
-        try {
-          await databases.createCollection(
-            config.databaseId,
-            spec.id,
-            spec.name,
-            spec.permissions,
-            spec.documentSecurity ?? false,
-          );
-        } catch (err2) {
-          if (err2.code !== 409) throw err2;
-        }
-      }
-      console.log(`+ collection ${spec.id}`);
-    } else {
-      console.log(`+ collection ${spec.id} (planned)`);
-    }
-  }
-
-  if (!apply) {
-    for (const attr of spec.attributes) console.log(`  + ${attr.type} ${attr.key} (planned)`);
-    for (const index of spec.indexes) console.log(`  + index ${index.key} (planned)`);
-    return;
-  }
-
-  for (const attr of spec.attributes) await ensureAttribute(spec.id, attr);
-  for (const index of spec.indexes) await ensureIndex(spec.id, index);
-}
-
-function createAttribute(collectionId, attr) {
+function createColumn(tableId, col) {
   const params = {
     databaseId: config.databaseId,
-    collectionId,
-    key: attr.key,
-    required: attr.required || false,
+    tableId,
+    key: col.key,
+    required: col.required || false,
   };
-  if (attr.default !== undefined) params.default = attr.default;
-  if (attr.xdefault !== undefined) params.xdefault = attr.xdefault;
-  if (attr.size !== undefined) params.size = attr.size;
-  if (attr.min !== undefined) params.min = attr.min;
-  if (attr.max !== undefined) params.max = attr.max;
+  if (col.default !== undefined) params.xdefault = col.default;
+  if (col.xdefault !== undefined) params.xdefault = col.xdefault;
+  if (col.size !== undefined) params.size = col.size;
+  if (col.min !== undefined) params.min = col.min;
+  if (col.max !== undefined) params.max = col.max;
 
   const method = {
-    string: "createStringAttribute",
-    integer: "createIntegerAttribute",
-    float: "createFloatAttribute",
-    boolean: "createBooleanAttribute",
-    datetime: "createDatetimeAttribute",
-  }[attr.type];
-  if (!method) throw new Error(`Unsupported attribute type '${attr.type}'`);
-  return databases[method](params);
+    string: "createStringColumn",
+    integer: "createIntegerColumn",
+    float: "createFloatColumn",
+    boolean: "createBooleanColumn",
+    datetime: "createDatetimeColumn",
+  }[col.type];
+  if (!method) throw new Error(`Unsupported column type '${col.type}'`);
+  return tablesDB[method](params);
 }
 
-async function ensureAttribute(collectionId, attr) {
-  const collection = await databases.getCollection(config.databaseId, collectionId);
-  const existing = collection.attributes?.find((item) => item.key === attr.key);
-  if (existing) {
-    const expectedType = attr.type === "float" ? "double" : attr.type;
-    if (existing.type !== expectedType) {
-      console.log(`! schema mismatch: ${collectionId}.${attr.key} is ${existing.type}, expected ${expectedType} (skipping)`);
-      return;
-    }
-    return;
-  }
-
+async function ensureColumn(tableId, col) {
+  const existing = await listColumns(tableId);
+  if (existing.some((item) => item.key === col.key)) return;
   try {
-    await createAttribute(collectionId, attr);
-    console.log(`  + ${attr.type} ${attr.key}`);
+    await createColumn(tableId, col);
+    console.log(`  + ${col.type} ${col.key}`);
   } catch (error) {
     if (error.code === 409) return;
     throw error;
   }
-
-  for (let attempt = 0; attempt < 40; attempt += 1) {
-    const refreshed = await databases.getCollection(config.databaseId, collectionId);
-    const current = refreshed.attributes?.find((item) => item.key === attr.key);
-    if (current?.status === "available") return;
-    if (current?.status === "failed") {
-      console.log(`! attribute ${collectionId}.${attr.key} failed (skipping)`);
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const columns = await listColumns(tableId);
+    const current = columns.find((item) => item.key === col.key);
+    if (!current || current.status === "available") return;
+    if (current.status === "failed") {
+      console.log(`! column ${tableId}.${col.key} failed (skipping)`);
       return;
     }
     await wait(1500);
   }
-  console.log(`! timed out waiting for ${collectionId}.${attr.key} (skipping)`);
+  console.log(`! timed out waiting for ${tableId}.${col.key} (skipping)`);
 }
 
-async function ensureIndex(collectionId, index) {
-  const collection = await databases.getCollection(config.databaseId, collectionId);
-  if (collection.indexes?.some((item) => item.key === index.key)) return;
+async function listColumns(tableId) {
   try {
-    await databases.createIndex(
-      config.databaseId,
-      collectionId,
-      index.key,
-      sdk.IndexType[index.type] || sdk.IndexType.Key,
-      index.columns || index.attributes || [],
-      index.orders || [],
-    );
+    const table = await tablesDB.getTable({ databaseId: config.databaseId, tableId });
+    return table.columns || [];
+  } catch (error) {
+    if (error.code !== 404) throw error;
+    return [];
+  }
+}
+
+async function listIndexes(tableId) {
+  try {
+    const result = await tablesDB.listIndexes({ databaseId: config.databaseId, tableId });
+    return result.indexes || [];
+  } catch (error) {
+    if (error.code !== 404) throw error;
+    return [];
+  }
+}
+
+async function ensureIndex(tableId, index) {
+  const existing = await listIndexes(tableId);
+  if (existing.some((item) => item.key === index.key)) return;
+  try {
+    await tablesDB.createIndex({
+      databaseId: config.databaseId,
+      tableId,
+      key: index.key,
+      type: sdk.IndexType[index.type] || sdk.IndexType.Key,
+      columns: index.columns || index.attributes || [],
+      orders: index.orders || [],
+    });
     console.log(`  + index ${index.key}`);
   } catch (error) {
     if (error.code === 409) return;
-    // Ignore index errors to be compatible across projects
     console.log(`! index ${index.key} skipped: ${error.message}`);
   }
+}
+
+async function ensureTable(spec) {
+  let created = false;
+  try {
+    await tablesDB.getTable({ databaseId: config.databaseId, tableId: spec.id });
+    console.log(`= table ${spec.id}`);
+  } catch (error) {
+    if (error.code !== 404) throw error;
+    if (!apply) {
+      console.log(`+ table ${spec.id} (planned)`);
+      for (const col of spec.columns) console.log(`  + ${col.type} ${col.key} (planned)`);
+      for (const index of spec.indexes) console.log(`  + index ${index.key} (planned)`);
+      return;
+    }
+    try {
+      await tablesDB.createTable({
+        databaseId: config.databaseId,
+        tableId: spec.id,
+        name: spec.name,
+        permissions: spec.permissions,
+        rowSecurity: spec.rowSecurity ?? false,
+        enabled: true,
+      });
+      created = true;
+      console.log(`+ table ${spec.id}`);
+    } catch (err) {
+      if (err.code !== 409) throw err;
+      console.log(`= table ${spec.id}`);
+    }
+  }
+
+  if (!apply) {
+    for (const col of spec.columns) console.log(`  + ${col.type} ${col.key} (planned)`);
+    for (const index of spec.indexes) console.log(`  + index ${index.key} (planned)`);
+    return;
+  }
+
+  if (created) await wait(1500);
+  for (const col of spec.columns) await ensureColumn(spec.id, col);
+  for (const index of spec.indexes) await ensureIndex(spec.id, index);
 }
 
 async function ensureBucket(spec) {
@@ -451,59 +454,11 @@ async function ensureBucket(spec) {
   }
 }
 
-async function ensureTable(spec) {
-  try {
-    await tablesDB.getTable({ databaseId: config.databaseId, tableId: spec.id });
-    console.log(`= table ${spec.id}`);
-  } catch (error) {
-    if (error.code !== 404) throw error;
-    if (!apply) {
-      console.log(`+ table ${spec.id} (planned)`);
-      return;
-    }
-    try {
-      await tablesDB.createTable({
-        databaseId: config.databaseId,
-        tableId: spec.id,
-        name: spec.name,
-        permissions: noPermissions,
-        rowSecurity: false,
-        enabled: true,
-      });
-      console.log(`+ table ${spec.id}`);
-    } catch (err) {
-      if (err.code !== 409) throw err;
-      console.log(`= table ${spec.id}`);
-    }
-  }
-
-  if (!apply) return;
-  for (const column of spec.columns) {
-    try {
-      const table = await tablesDB.getTable({ databaseId: config.databaseId, tableId: spec.id });
-      const existing = table.columns?.find((item) => item.key === column.key);
-      if (existing) continue;
-      await tablesDB.createStringColumn({
-        databaseId: config.databaseId,
-        tableId: spec.id,
-        key: column.key,
-        size: column.size,
-        required: column.required || false,
-      });
-      console.log(`  + string ${column.key}`);
-      await wait(1500);
-    } catch (error) {
-      if (error.code !== 409) console.log(`! column ${column.key} skipped`);
-    }
-  }
-}
-
 async function main() {
   printPlan();
   if (!apply) return;
 
   await ensureDatabase();
-  for (const collection of collectionSpecs) await ensureCollection(collection);
   for (const table of tableSpecs) await ensureTable(table);
   for (const bucket of bucketSpecs) await ensureBucket(bucket);
 

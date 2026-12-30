@@ -6,7 +6,7 @@ const path = require("node:path");
 const readline = require("node:readline/promises");
 const { stdin, stdout } = require("node:process");
 const dotenv = require("dotenv");
-const { Client, Databases, ID, Query } = require("node-appwrite");
+const { Client, TablesDB, ID, Query } = require("node-appwrite");
 const { getProject, projectIds } = require("../apps/mobile/brands");
 
 const args = process.argv.slice(2);
@@ -153,40 +153,40 @@ function apiKeyFor(projectId, projectCount) {
   throw new Error(`No API key found for ${projectId}; set ${envName} or add it to .env.${projectId}.`);
 }
 
-async function channelExists(databases, brand, channelId) {
-  const response = await databases.listDocuments(
-    brand.appwrite.databaseId,
-    brand.appwrite.channelsCollectionId,
-    [Query.equal("channelId", channelId), Query.limit(1)],
-  );
-  return response.documents[0] || null;
+async function channelExists(tablesDB, brand, channelId) {
+  const response = await tablesDB.listRows({
+    databaseId: brand.appwrite.databaseId,
+    tableId: brand.appwrite.channelsCollectionId,
+    queries: [Query.equal("channelId", channelId), Query.limit(1)],
+  });
+  return response.rows[0] || null;
 }
 
-async function upsertChannel(databases, brand, channelData) {
-  const existing = await channelExists(databases, brand, channelData.channelId);
-  const naatResponse = await databases.listDocuments(
-    brand.appwrite.databaseId,
-    brand.appwrite.naatsCollectionId,
-    [Query.equal("channelId", channelData.channelId), Query.limit(1)],
-  );
+async function upsertChannel(tablesDB, brand, channelData) {
+  const existing = await channelExists(tablesDB, brand, channelData.channelId);
+  const naatResponse = await tablesDB.listRows({
+    databaseId: brand.appwrite.databaseId,
+    tableId: brand.appwrite.naatsCollectionId,
+    queries: [Query.equal("channelId", channelData.channelId), Query.limit(1)],
+  });
   const data = { ...channelData, naatCount: naatResponse.total || 0 };
 
   if (existing) {
-    await databases.updateDocument(
-      brand.appwrite.databaseId,
-      brand.appwrite.channelsCollectionId,
-      existing.$id,
+    await tablesDB.updateRow({
+      databaseId: brand.appwrite.databaseId,
+      tableId: brand.appwrite.channelsCollectionId,
+      rowId: existing.$id,
       data,
-    );
+    });
     return "updated";
   }
 
-  await databases.createDocument(
-    brand.appwrite.databaseId,
-    brand.appwrite.channelsCollectionId,
-    ID.unique(),
+  await tablesDB.createRow({
+    databaseId: brand.appwrite.databaseId,
+    tableId: brand.appwrite.channelsCollectionId,
+    rowId: ID.unique(),
     data,
-  );
+  });
   return "created";
 }
 
@@ -240,8 +240,8 @@ async function main() {
       .setEndpoint(brand.appwrite.endpoint)
       .setProject(brand.appwrite.projectId)
       .setKey(apiKey);
-    const databases = new Databases(client);
-    const action = await upsertChannel(databases, brand, channelData);
+    const tablesDB = new TablesDB(client);
+    const action = await upsertChannel(tablesDB, brand, channelData);
     console.log(`${action}: ${id} / ${channelName.trim()}`);
   }
 }

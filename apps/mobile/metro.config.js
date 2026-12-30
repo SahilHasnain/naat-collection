@@ -6,7 +6,7 @@ const path = require("node:path");
 const projectId = process.env.APP_PROJECT_ID || "naat-collection";
 const projectAssets = path.join(__dirname, "brands", projectId, "assets", "images");
 const assetAliases = {
-  "@brand-assets/logo": "android-icon-foreground.png",
+  "@brand-assets/logo": "icon.png",
   "@brand-assets/google": "google.png",
   "@brand-assets/headphone": "headphone-v1.png",
   "@brand-assets/gumbad": "gumbad.png",

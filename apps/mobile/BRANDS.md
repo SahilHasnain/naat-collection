@@ -17,8 +17,8 @@ npm run project:build -- naat-production --profile production --platform android
 ```
 
 For a new project, add `brands/<id>/brand.config.js` and its assets under
-`brands/<id>/assets/`. Required images are `images/android-icon-foreground.png`,
-`images/splash-icon.png`, `images/google.png`, `images/headphone-v1.png`, and
+`brands/<id>/assets/`. Required images are `images/icon.png` (used for the app icon, splash, and
+header logo), `images/google.png`, `images/headphone-v1.png`, and
 `images/gumbad.png`; the adaptive icon path may also be set in its config.
 Configure that project's EAS environment/secrets and credentials in its own
 EAS project. Set `APP_PROJECT_ID=<id>` in that EAS project's build environment

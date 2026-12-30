@@ -1,0 +1,31 @@
+{
+  "metadata": {
+    "exportedAt": "2026-12-30T13:24:56.764Z",
+    "totalItems": 1,
+    "version": "1.0",
+    "source": "Appwrite Database",
+    "expiresAt": null,
+    "note": "This is a static fallback export. Data may be outdated."
+  },
+  "data": [
+    {
+      "channelId": "UCAIB0Id_09CjJuzm8pwoo6w",
+      "channelName": "Asad Raza Attari ",
+      "naatCount": 202,
+      "lastUpdated": "2026-12-30T13:20:07.554+00:00",
+      "minLatest": null,
+      "minPopular": null,
+      "maxDuration": null,
+      "isOther": false,
+      "type": "channel",
+      "playlistId": null,
+      "$id": "6b3501ae0017ebfc562a",
+      "$sequence": 1,
+      "$createdAt": "2026-12-30T13:05:50.429+00:00",
+      "$updatedAt": "2026-12-30T13:20:07.578+00:00",
+      "$permissions": [],
+      "$databaseId": "695bba86001b50478ed4",
+      "$tableId": "channels"
+    }
+  ]
+}
