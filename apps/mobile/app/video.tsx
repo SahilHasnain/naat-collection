@@ -1254,7 +1254,7 @@ export default function VideoScreen() {
                   <View style={styles.relatedTabs}>
                     {(
                       [
-                        { key: "related", label: "Related" },
+                        { key: "related", label: "For you" },
                         {
                           key: "same-naat",
                           label: `Same naat${sameNaats.length ? ` (${sameNaats.length})` : ""}`,
@@ -1278,11 +1278,8 @@ export default function VideoScreen() {
                             styles.relatedTab,
                             {
                               backgroundColor: isSelected
-                                ? colors.accent.primary + "22"
+                                ? colors.text.primary
                                 : colors.background.tertiary,
-                              borderColor: isSelected
-                                ? colors.accent.primary
-                                : colors.border.primary,
                             },
                           ]}
                         >
@@ -1291,8 +1288,8 @@ export default function VideoScreen() {
                               styles.relatedTabText,
                               {
                                 color: isSelected
-                                  ? colors.accent.primary
-                                  : colors.text.secondary,
+                                  ? colors.background.primary
+                                  : colors.text.primary,
                               },
                             ]}
                           >
@@ -1710,20 +1707,21 @@ const styles = StyleSheet.create({
   },
   relatedTabs: {
     flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
     gap: 8,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   relatedTab: {
-    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
     borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 9,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    minHeight: 32,
   },
   relatedTabText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "600",
     textAlign: "center",
   },
