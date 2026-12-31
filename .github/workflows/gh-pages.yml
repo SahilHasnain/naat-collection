@@ -1,14 +1,8 @@
+# Disabled: privacy policies are now deployed together with the Expo web site
+# by .github/workflows/deploy-expo-web.yml.
 name: Deploy Brand Privacy Policies to GitHub Pages
 
 on:
-  push:
-    branches: ["main"]
-    paths:
-      - ".github/workflows/gh-pages.yml"
-      - "apps/mobile/brands/**/brand.config.js"
-      - "docs/privacy-policy.template.html"
-      - "scripts/build-privacy-site.js"
-      - "package.json"
   workflow_dispatch:
 
 permissions:
@@ -22,6 +16,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

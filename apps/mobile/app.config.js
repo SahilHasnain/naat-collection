@@ -168,6 +168,9 @@ export default {
     experiments: {
       typedRoutes: true,
       reactCompiler: true,
+      ...(process.env.EXPO_WEB_BASE_URL
+        ? { baseUrl: process.env.EXPO_WEB_BASE_URL }
+        : {}),
     },
     extra: {
       router: {},

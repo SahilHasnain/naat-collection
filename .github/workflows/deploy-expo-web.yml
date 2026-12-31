@@ -1,0 +1,91 @@
+name: Deploy Expo Web (naat-collection)
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/deploy-expo-web.yml"
+      - "apps/mobile/app.config.js"
+      - "apps/mobile/metro.config.js"
+      - "apps/mobile/index.js"
+      - "apps/mobile/app/**"
+      - "apps/mobile/brands/index.js"
+      - "apps/mobile/brands/naat-collection/**"
+      - "apps/mobile/components/**"
+      - "apps/mobile/config/**"
+      - "apps/mobile/hooks/**"
+      - "apps/mobile/plugins/**"
+      - "apps/mobile/src/**"
+      - "apps/mobile/package.json"
+      - "packages/**"
+      - "scripts/build-privacy-site.js"
+      - "docs/privacy-policy.template.html"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+env:
+  APP_PROJECT_ID: naat-collection
+  EXPO_WEB_BASE_URL: /naat-collection
+  EXPO_USE_METRO_WORKSPACE_ROOT: "1"
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Expo web export
+        working-directory: apps/mobile
+        run: npx expo export --platform web --output-dir dist
+
+      - name: Build privacy site
+        run: npm run build:privacy
+
+      - name: Merge privacy pages into web export
+        run: |
+          set -euo pipefail
+          WEB_DIST="apps/mobile/dist"
+          cp -R privacy-site/privacy "$WEB_DIST/privacy"
+          cp privacy-site/index.html "$WEB_DIST/privacy/index.html"
+          cp privacy-site/privacy-policy.html "$WEB_DIST/privacy-policy.html"
+          cp "$WEB_DIST/index.html" "$WEB_DIST/404.html"
+          test -f "$WEB_DIST/index.html"
+          test -f "$WEB_DIST/privacy/naat-collection/index.html"
+          test -f "$WEB_DIST/privacy-policy.html"
+          grep -q '/naat-collection/_expo/static/js/' "$WEB_DIST/index.html"
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "apps/mobile/dist"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
