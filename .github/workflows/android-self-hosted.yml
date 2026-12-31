@@ -68,9 +68,9 @@ jobs:
           node <<'NODE' >> "$GITHUB_OUTPUT"
           const selection = process.env.PROJECT_SELECTION;
           const projects = process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch'
-            ? ['naat-collection']
+            ? ['naat-collection', 'asad-raza-attari']
             : selection === 'all'
-              ? ['naat-collection', 'naat-production', 'anas-raza-attari', 'hafiz-tahir-qadri']
+              ? ['naat-collection', 'naat-production', 'anas-raza-attari', 'hafiz-tahir-qadri', 'asad-raza-attari']
               : [selection || 'naat-collection'];
           console.log(`projects=${JSON.stringify(projects)}`);
           NODE
