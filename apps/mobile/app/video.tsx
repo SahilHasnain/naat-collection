@@ -64,6 +64,28 @@ export default function VideoScreen() {
     returnTo?: string;
   }>();
 
+  const returnTo =
+    typeof params.returnTo === "string" && params.returnTo
+      ? params.returnTo
+      : "home";
+  const returnRoute =
+    returnTo === "best" ||
+    returnTo === "favorites" ||
+    returnTo === "history" ||
+    returnTo === "downloads" ||
+    returnTo === "library" ||
+    returnTo === "live" ||
+    returnTo === "profile"
+      ? (`/${returnTo}` as
+          | "/best"
+          | "/favorites"
+          | "/history"
+          | "/downloads"
+          | "/library"
+          | "/live"
+          | "/profile")
+      : "/home";
+
   const [isFullscreen, setIsFullscreen] = React.useState(false);
   const [audioLoading, setAudioLoading] = React.useState(false);
   const systemBarsTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
@@ -151,27 +173,6 @@ export default function VideoScreen() {
   const propAudioId = params.audioId;
   const propNaatId = params.naatId;
   const isFallback = params.isFallback === "true";
-  const returnTo =
-    typeof params.returnTo === "string" && params.returnTo
-      ? params.returnTo
-      : "home";
-  const returnRoute =
-    returnTo === "best" ||
-    returnTo === "favorites" ||
-    returnTo === "history" ||
-    returnTo === "downloads" ||
-    returnTo === "library" ||
-    returnTo === "live" ||
-    returnTo === "profile"
-      ? (`/${returnTo}` as
-          | "/best"
-          | "/favorites"
-          | "/history"
-          | "/downloads"
-          | "/library"
-          | "/live"
-          | "/profile")
-      : "/home";
 
   // Extract YouTube video ID from URL
   const getYouTubeId = (url: string): string => {
@@ -476,6 +477,12 @@ export default function VideoScreen() {
           }, 1000);
         }
       } else if (state === "paused") {
+        // The web iframe can emit an initial "paused" event while it is
+        // mounting, even when the screen was opened from an actively playing
+        // video. Do not let that startup event cancel the play intent.
+        if (isWeb && !hasStartedPlaybackRef.current && videoPlayingRef.current) {
+          return;
+        }
         videoPlayingRef.current = false;
         setVideoPlaying(false);
         setPlaying(false);
@@ -522,6 +529,7 @@ export default function VideoScreen() {
       setPlaying,
       handleVideoEnd,
       isRepeatEnabled,
+      isWeb,
       openRelated,
       videoDuration,
       setContextDuration,
@@ -530,6 +538,18 @@ export default function VideoScreen() {
 
   const onPlayerReady = React.useCallback(() => {
     console.log("[VideoScreen] Video ready");
+    // Re-apply the play intent after the web iframe becomes ready. The first
+    // play prop may arrive before the iframe has installed its message handler.
+    if (isWeb && videoPlayingRef.current) {
+      // Force a false -> true transition so react-native-youtube-iframe sends
+      // a fresh play command after its web iframe has finished initializing.
+      setVideoPlaying(false);
+      setTimeout(() => {
+        if (videoPlayingRef.current) {
+          setVideoPlaying(true);
+        }
+      }, 50);
+    }
     if (dbDuration === 0 && playerRef.current) {
       setTimeout(async () => {
         try {
@@ -542,7 +562,7 @@ export default function VideoScreen() {
         }
       }, 500);
     }
-  }, [dbDuration, setContextDuration]);
+  }, [dbDuration, isWeb, setContextDuration]);
 
   const onPlayerError = React.useCallback(() => {}, []);
 
@@ -1113,6 +1133,7 @@ export default function VideoScreen() {
             <View className="bg-black">
               <View className="relative" style={{ height: playerHeight }}>
                 <YoutubePlayer
+                  key={isWeb ? videoId : undefined}
                   ref={playerRef}
                   height={playerHeight}
                   videoId={videoId}
@@ -1423,6 +1444,7 @@ function VideoSearchSheet({
   onClose: () => void;
   onSelect: (naat: Naat) => void;
 }) {
+  const { isDesktopWeb } = useResponsiveLayout();
   const [query, setQuery] = React.useState("");
   const [results, setResults] = React.useState<Naat[]>([]);
   const [isLoading, setIsLoading] = React.useState(false);
@@ -1467,6 +1489,121 @@ function VideoSearchSheet({
     };
   }, [query, visible]);
 
+  const searchContent = (
+    <>
+      <View style={styles.videoSearchSheetHeader}>
+        <Pressable
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close video search"
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
+          <Ionicons
+            name={isDesktopWeb ? "close" : "chevron-down"}
+            size={24}
+            color={colors.text.primary}
+          />
+        </Pressable>
+        <Text
+          style={[styles.videoSearchSheetTitle, { color: colors.text.primary }]}
+        >
+          Search
+        </Text>
+      </View>
+
+      <View
+        style={[
+          styles.videoSearchInput,
+          {
+            backgroundColor: colors.background.secondary,
+            borderColor: colors.border.secondary,
+          },
+        ]}
+      >
+        <Ionicons name="search" size={19} color={colors.text.secondary} />
+        <TextInput
+          ref={inputRef}
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search naats..."
+          placeholderTextColor={colors.text.secondary}
+          returnKeyType="search"
+          autoCapitalize="none"
+          autoCorrect={false}
+          style={[styles.videoSearchTextInput, { color: colors.text.primary }]}
+          accessibilityLabel="Search naats"
+        />
+        {query.length > 0 && (
+          <Pressable
+            onPress={() => setQuery("")}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+          >
+            <Ionicons
+              name="close-circle"
+              size={19}
+              color={colors.text.secondary}
+            />
+          </Pressable>
+        )}
+      </View>
+
+      {isLoading ? (
+        <ActivityIndicator
+          style={{ marginTop: 24 }}
+          color={colors.accent.primary}
+        />
+      ) : query.trim() && results.length === 0 ? (
+        <Text style={[styles.videoSearchEmpty, { color: colors.text.tertiary }]}>
+          No naats found.
+        </Text>
+      ) : (
+        <FlatList
+          data={results}
+          keyExtractor={(naat) => naat.$id}
+          renderItem={({ item }) => (
+            <RelatedVideoRow naat={item} onPress={() => onSelect(item)} />
+          )}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.videoSearchResults}
+        />
+      )}
+    </>
+  );
+
+  // On web, open search as an absolute right-hand sheet over related content.
+  if (isDesktopWeb) {
+    return (
+      <Modal
+        visible={visible}
+        transparent
+        animationType="none"
+        onRequestClose={onClose}
+      >
+        <View style={styles.videoSearchOverlay}>
+          <Pressable
+            style={styles.webSearchBackdrop}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Close video search"
+          />
+          <View
+            style={[
+              styles.webSearchSidebar,
+              {
+                backgroundColor: colors.background.primary,
+                borderLeftColor: colors.border.secondary,
+              },
+            ]}
+          >
+            {searchContent}
+          </View>
+        </View>
+      </Modal>
+    );
+  }
+
   return (
     <Modal
       visible={visible}
@@ -1488,92 +1625,7 @@ function VideoSearchSheet({
             },
           ]}
         >
-          <View style={styles.videoSearchSheetHeader}>
-            <Pressable
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel="Close video search"
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              <Ionicons
-                name="chevron-down"
-                size={24}
-                color={colors.text.primary}
-              />
-            </Pressable>
-            <Text
-              style={[
-                styles.videoSearchSheetTitle,
-                { color: colors.text.primary },
-              ]}
-            >
-              Search
-            </Text>
-          </View>
-
-          <View
-            style={[
-              styles.videoSearchInput,
-              {
-                backgroundColor: colors.background.secondary,
-                borderColor: colors.border.secondary,
-              },
-            ]}
-          >
-            <Ionicons name="search" size={19} color={colors.text.secondary} />
-            <TextInput
-              ref={inputRef}
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search naats..."
-              placeholderTextColor={colors.text.secondary}
-              returnKeyType="search"
-              autoCapitalize="none"
-              autoCorrect={false}
-              style={[
-                styles.videoSearchTextInput,
-                { color: colors.text.primary },
-              ]}
-              accessibilityLabel="Search naats"
-            />
-            {query.length > 0 && (
-              <Pressable
-                onPress={() => setQuery("")}
-                accessibilityRole="button"
-                accessibilityLabel="Clear search"
-              >
-                <Ionicons
-                  name="close-circle"
-                  size={19}
-                  color={colors.text.secondary}
-                />
-              </Pressable>
-            )}
-          </View>
-
-          {isLoading ? (
-            <ActivityIndicator
-              style={{ marginTop: 24 }}
-              color={colors.accent.primary}
-            />
-          ) : query.trim() && results.length === 0 ? (
-            <Text
-              style={[styles.videoSearchEmpty, { color: colors.text.tertiary }]}
-            >
-              No naats found.
-            </Text>
-          ) : (
-            <FlatList
-              data={results}
-              keyExtractor={(naat) => naat.$id}
-              renderItem={({ item }) => (
-                <RelatedVideoRow naat={item} onPress={() => onSelect(item)} />
-              )}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.videoSearchResults}
-            />
-          )}
+          {searchContent}
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -1656,6 +1708,40 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginLeft: 8,
     padding: 4,
+  },
+  videoSearchOverlay: {
+    flex: 1,
+    position: "fixed",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    zIndex: 2000,
+  },
+  webSearchBackdrop: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: "rgba(0, 0, 0, 0.55)",
+  },
+  webSearchSidebar: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    width: 420,
+    maxWidth: "100%",
+    borderLeftWidth: 1,
+    overflow: "hidden",
+    zIndex: 1,
+    shadowColor: "#000",
+    shadowOffset: { width: -4, height: 0 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
   },
   videoSearchModal: {
     flex: 1,
