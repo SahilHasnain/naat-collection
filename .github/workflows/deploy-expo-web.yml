@@ -35,7 +35,6 @@ concurrency:
 
 env:
   APP_PROJECT_ID: naat-collection
-  EXPO_WEB_BASE_URL: /naat-collection
   EXPO_USE_METRO_WORKSPACE_ROOT: "1"
 
 jobs:
@@ -73,10 +72,12 @@ jobs:
           cp privacy-site/index.html "$WEB_DIST/privacy/index.html"
           cp privacy-site/privacy-policy.html "$WEB_DIST/privacy-policy.html"
           cp "$WEB_DIST/index.html" "$WEB_DIST/404.html"
+          printf 'owaisrazaqadri.bloomoralabs.org\n' > "$WEB_DIST/CNAME"
           test -f "$WEB_DIST/index.html"
           test -f "$WEB_DIST/privacy/naat-collection/index.html"
           test -f "$WEB_DIST/privacy-policy.html"
-          grep -q '/naat-collection/_expo/static/js/' "$WEB_DIST/index.html"
+          test "$(cat "$WEB_DIST/CNAME")" = "owaisrazaqadri.bloomoralabs.org"
+          grep -q '/_expo/static/js/' "$WEB_DIST/index.html"
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
