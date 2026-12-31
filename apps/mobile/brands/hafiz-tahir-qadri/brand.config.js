@@ -12,7 +12,7 @@ module.exports = {
     packageId: "com.tahirqadri",
     packageIdDev: "com.tahirqadri.dev",
     packageIdPreview: "com.tahirqadri.preview",
-    versionCode: 137,
+    versionCode: 138,
     applinksHost: "hafiztahirqadri.appwrite.network",
   },
 
